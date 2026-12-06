@@ -136,3 +136,31 @@ def test_indexes_status_verbose_prints_declared_indexes(
 
     output = capsys.readouterr().out
     assert "declared: order_business" in output
+
+
+def test_stale_indexes_only_affect_dry_run_when_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    command = IndexesCommand()
+    plan = _make_plan(False)
+    stale = {"name": "old_index", "key": {"old_field": 1}}
+    plan.collections[0].existing.append(stale)
+    plan.collections[0].stale.append(stale)
+
+    async def load_plan(_: str | None) -> IndexSyncPlan:
+        return plan
+
+    monkeypatch.setattr(command, "_load_plan", load_plan)
+    args = argparse.Namespace(
+        action="sync", path=None, dry_run=True, drop_stale=False, verbose=False
+    )
+    command.execute(args)
+
+    args.drop_stale = True
+    with pytest.raises(SystemExit) as exc:
+        command.execute(args)
+    assert exc.value.code == 3
+
+    with pytest.raises(SystemExit) as exc:
+        command.execute(argparse.Namespace(action="check", path=None, verbose=False))
+    assert exc.value.code == 2

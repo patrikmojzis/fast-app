@@ -140,7 +140,7 @@ Use `--verbose` to print collection-level details and declared index names even 
 - `3` when changes would be applied
 - `1` on runtime errors
 
-By default, stale indexes are kept. Use `--drop-stale` to remove indexes that are not declared by model metadata.
+By default, stale indexes are kept. If they are the only drift, `check` exits with `2` and `sync --dry-run` exits with `0`. Use `sync --dry-run --drop-stale` to preview their removal before running `sync --drop-stale`.
 
 ### `fast-app seed`
 
