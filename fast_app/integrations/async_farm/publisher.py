@@ -111,6 +111,14 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
     # Only support importable dotted path; do not send pickled functions for safety.
     func_path = to_dotted_path(func)
 
+    # Keep worker timeouts out of the callable's serialized arguments.
+    soft_timeout = kwargs.pop("__soft_timeout_s", None) or (
+        int(SOFT_TIMEOUT_S) if SOFT_TIMEOUT_S else None
+    )
+    hard_timeout = kwargs.pop("__hard_timeout_s", None) or (
+        int(HARD_TIMEOUT_S) if HARD_TIMEOUT_S else None
+    )
+
     # Optional compression for large payloads
     MAX_PAYLOAD_BYTES = int(os.getenv("ASYNC_FARM_MAX_PAYLOAD_BYTES", str(256 * 1024)))
     args_pickled = pickle.dumps(args, protocol=pickle.HIGHEST_PROTOCOL)
@@ -147,10 +155,7 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
     if est_size > MAX_PAYLOAD_BYTES:
         raise ValueError(f"AsyncFarm payload too large: {est_size} bytes > MAX_PAYLOAD_BYTES={MAX_PAYLOAD_BYTES}")
 
-    # Optional per-message soft timeout header passthrough if user supplies special kwarg
     headers: dict[str, Any] | None = None
-    soft_timeout = kwargs.pop("__soft_timeout_s", None) or (int(SOFT_TIMEOUT_S) if SOFT_TIMEOUT_S else None)
-    hard_timeout = kwargs.pop("__hard_timeout_s", None) or (int(HARD_TIMEOUT_S) if HARD_TIMEOUT_S else None)
     if soft_timeout is not None or hard_timeout is not None:
         headers = {}
         if soft_timeout is not None:
