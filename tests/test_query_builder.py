@@ -1,0 +1,52 @@
+from typing import Any, assert_type
+
+import pytest
+
+from fast_app import Model
+from fast_app.utils.query_builder import QueryBuilder
+
+
+class Item(Model):
+    name: str
+    active: bool
+
+    @classmethod
+    def scope_named(cls, query: dict[str, Any], name: str) -> dict[str, Any]:
+        return {**query, "name": name}
+
+    @classmethod
+    async def scope_active(cls, query: dict[str, Any]) -> dict[str, Any]:
+        return {"active": True}
+
+    @classmethod
+    async def exec_find(
+        cls, query: dict[str, Any], **kwargs: Any
+    ) -> list[dict[str, Any]]:
+        return [query]
+
+    @classmethod
+    async def exec_find_one(
+        cls, query: dict[str, Any], **kwargs: Any
+    ) -> dict[str, Any]:
+        return query
+
+    @classmethod
+    async def exec_count(cls, query: dict[str, Any], **kwargs: Any) -> int:
+        return 1 if query["active"] else 0
+
+
+@pytest.mark.asyncio
+async def test_scoped_queries_preserve_the_model_type() -> None:
+    query = Item.scope().named("Pencil").active().sort(("name", 1)).skip(0).limit(1)
+
+    rows = await query.find()
+    first = await query.find_one()
+    total = await query.count()
+
+    assert_type(query, QueryBuilder[Item])
+    assert_type(rows, list[Item])
+    assert_type(first, Item | None)
+    assert_type(total, int)
+    assert [(row.name, row.active) for row in rows] == [("Pencil", True)]
+    assert first is not None and first.name == "Pencil"
+    assert total == 1
