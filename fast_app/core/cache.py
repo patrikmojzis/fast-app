@@ -83,10 +83,9 @@ class Cache:
         """
         value = await cls.get(key)
         if value is None:
-            if inspect.iscoroutinefunction(callback):
-                value = await callback()
-            else:
-                value = callback()
+            value = callback()
+            if inspect.isawaitable(value):
+                value = await value
             await cls.set(key, value, expire_in_m)
         return value
 
