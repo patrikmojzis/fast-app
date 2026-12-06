@@ -42,14 +42,21 @@ async def show_invitation(
 `EtagMiddleware` adds HTTP caching semantics to JSON responses by computing a SHA1 digest of the serialised body and comparing it with the incoming `If-None-Match` header.
 
 ```python
-@middleware(EtagMiddleware())
+from fast_app import Route
+from fast_app.core.middlewares import EtagMiddleware
+
+
 async def list_posts():
     return PostsResource(await Post.all())
+
+
+routes = [Route.get("/posts", list_posts, middlewares=[EtagMiddleware])]
 ```
 
 - Returns `304 Not Modified` when the computed ETag matches the request header.
 - Automatically sets the `ETag` response header on cacheable responses.
-- Keeps handlers unchanged; simply wrap the existing route.
+
+Register `EtagMiddleware` on the route when the handler returns a `Resource`. That lets `ResourceResponseMiddleware` turn it into a JSON response before the ETag is calculated.
 
 ## ThrottleMiddleware
 

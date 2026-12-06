@@ -9,12 +9,17 @@
 Parse and validate JSON request bodies. Returns the schema instance and stores the validated dictionary in `quart.g.validated`.
 
 ```python
-from fast_app.core.api import validate_request
 from quart import g
 
-async def store(data: LeadSchema):
-    # `data` is the schema instance, `data.validated` is the dict
-    lead = await Lead.create(data.validated)
+from fast_app import validate_request
+from app.http_files.resources.lead_resource import LeadResource
+from app.http_files.schemas.lead_schema import LeadSchema
+from app.models.lead import Lead
+
+
+async def store():
+    await validate_request(LeadSchema)
+    lead = await Lead.create(g.validated)
     return LeadResource(lead)
 ```
 

@@ -14,15 +14,18 @@ Import the `Route` contract and compose a list of routes. Each HTTP verb has a c
 - `Route.options(...)`
 - `Route.head(...)`
 
-Handlers can be callables or coroutine functions. Middlewares accept either middleware classes implementing `fast_app.contracts.middleware.Middleware`, instances, or simple callables that wrap the handler.
+FastApp awaits the handler on every request. Use `async def` even when returning a plain dictionary. Middlewares accept either middleware classes implementing `fast_app.contracts.middleware.Middleware`, instances, or simple callables that wrap the handler.
 
 ```python
-from fast_app import Route, ThrottleMiddleware
-from app.http_files.controllers import ping_controller
+from fast_app import Route
+
+
+async def ping():
+    return {"message": "pong"}
+
 
 routes = [
-    Route.get("/ping", ping_controller.show),
-    Route.post("/signup", auth_controller.register, [ThrottleMiddleware(limit=10, window_seconds=60)]),
+    Route.get("/ping", ping),
 ]
 ```
 
@@ -31,6 +34,8 @@ routes = [
 Use `Route.group()` to share prefixes or middleware across nested routes. Groups can be nested arbitrarily, and you can mix `prefix` and `middlewares` arguments:
 
 ```python
+from fast_app import Route
+from app.http_files.controllers import auth_controller, chat_controller
 from app.http_files.middlewares import AuthMiddleware, BusinessMiddleware
 
 routes = [
@@ -53,13 +58,13 @@ When you call `Route.group(prefix="/reports", routes=[...])`, all nested paths i
 
 ## Resource routes
 
-`Route.resource(path, controller)` generates a small CRUD route group. The controller must expose the following callables:
+`Route.resource("/lead", lead_controller)` maps five routes to async handlers in the [controller](controller.md).
 
-- `index` — list resources (`GET path/`)
-- `show` — fetch a resource (`GET path/<id>`)
-- `store` — create a resource (`POST path/`)
-- `update` — update a resource (`PATCH path/<id>`)
-- `destroy` — delete a resource (`DELETE path/<id>`)
+- `index` — list resources (`GET /lead`)
+- `show` — fetch a resource (`GET /lead/<lead_id>`)
+- `store` — create a resource (`POST /lead`)
+- `update` — update a resource (`PATCH /lead/<lead_id>`)
+- `destroy` — delete a resource (`DELETE /lead/<lead_id>`)
 
 Method names can be overridden by passing `controller_methods`. For example:
 
