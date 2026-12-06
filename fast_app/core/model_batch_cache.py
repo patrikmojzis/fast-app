@@ -112,6 +112,15 @@ class _KeyedBatchLoader:
                         if not fut.done():
                             fut.set_result(fetched)
 
+        except asyncio.CancelledError:
+            # The fetch itself was cancelled. No result will reach its waiters.
+            for key, futures in batch.items():
+                self._in_flight.pop(key, None)
+                self._dirty.discard(key)
+                for fut in futures:
+                    fut.cancel()
+            raise
+
         except Exception as exc:
             for key in batch:
                 self._in_flight.pop(key, None)
