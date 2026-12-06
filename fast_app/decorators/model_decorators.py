@@ -45,8 +45,11 @@ def register_search_relation(field: str, model: str, search_fields: list[str]):
             "model": model,
             "search_fields": search_fields
         }
-        if not hasattr(model_cls, 'search_relations') or model_cls.search_relations is None:
+        relations = getattr(model_cls, "search_relations", None)
+        if relations is None:
             model_cls.search_relations = []
+        elif "search_relations" not in vars(model_cls):
+            model_cls.search_relations = relations.copy()
         model_cls.search_relations.append(relation)
         return model_cls
     return decorator
