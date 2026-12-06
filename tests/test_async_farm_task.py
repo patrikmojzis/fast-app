@@ -1,6 +1,7 @@
 import asyncio
+import inspect
 import pickle
-from collections.abc import Coroutine
+from collections.abc import Coroutine, Generator
 from typing import Any
 
 import pytest
@@ -86,6 +87,35 @@ async def test_sync_queue_schedules_a_returned_coroutine(
         finished.set()
 
     await queue(lambda: job())
+    await asyncio.wait_for(finished.wait(), timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_sync_queue_runs_marked_coroutine_wrappers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("QUEUE_DRIVER", "sync")
+    finished = asyncio.Event()
+
+    class Job(Coroutine[Any, Any, None]):
+        def __await__(self) -> Generator[Any, Any, None]:
+            finished.set()
+            return (yield from ())
+
+        def send(self, value: Any) -> Any:
+            return self.__await__().send(value)
+
+        def throw(self, exc: Any, *args: Any) -> Any:
+            raise exc
+
+        def close(self) -> None:
+            pass
+
+    @inspect.markcoroutinefunction
+    def wrapped() -> Job:
+        return Job()
+
+    await queue(wrapped)
     await asyncio.wait_for(finished.wait(), timeout=1)
 
 
