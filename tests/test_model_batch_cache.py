@@ -575,12 +575,13 @@ class SlowFailingModel(Model):
 
 
 @pytest.mark.asyncio
-async def test_prime_wins_even_when_batch_errors():
+@pytest.mark.parametrize("missing", [False, True])
+async def test_prime_wins_even_when_batch_errors(missing: bool) -> None:
     """If prime() is called while a batch is in flight and that batch
     later raises, the primed value should be returned to the waiter
     instead of the exception."""
     oid = ObjectId()
-    fresh = SlowFailingModel(_id=oid, name="fresh")
+    fresh = None if missing else SlowFailingModel(_id=oid, name="fresh")
     SlowFailingModel._find_calls = []
 
     ModelBatchCache.ensure_active()
@@ -591,6 +592,18 @@ async def test_prime_wins_even_when_batch_errors():
 
     # Waiter should get the primed value, not RuntimeError
     assert result is fresh
+
+
+@pytest.mark.asyncio
+async def test_clear_does_not_hide_a_batch_error() -> None:
+    oid = ObjectId()
+    ModelBatchCache.ensure_active()
+    task = asyncio.create_task(ModelBatchCache.load(SlowFailingModel, oid))
+    await asyncio.sleep(0)
+    ModelBatchCache.clear(SlowFailingModel, oid)
+
+    with pytest.raises(RuntimeError, match="db boom"):
+        await task
 
 
 # ---------------------------------------------------------------------------
