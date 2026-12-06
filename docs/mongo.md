@@ -47,6 +47,8 @@ This is the mode to use when you are trying to decide which index to add.
 
 ## Safety
 
+For both commands, `--seconds` accepts positive, finite values, including fractional seconds.
+
 `stats` is read-only.
 
 `profile` is *not* read-only:
