@@ -15,7 +15,7 @@ export QUEUE_DRIVER=async_farm
 
 ## Basic usage
 
-Call `queue(func, *args, **kwargs)` to schedule a function. Both sync and async callables are supported.
+Call `queue(func, *args, **kwargs)` to schedule a function. Both sync and async callables are supported. If a synchronous wrapper returns a coroutine, the in-process driver schedules it and the worker awaits it before reporting success.
 
 ```python
 from fast_app.core.queue import queue

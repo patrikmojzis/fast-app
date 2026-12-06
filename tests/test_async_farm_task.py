@@ -1,9 +1,11 @@
 import asyncio
 import pickle
+from collections.abc import Coroutine
 from typing import Any
 
 import pytest
 
+from fast_app.core.queue import queue
 from fast_app.integrations.async_farm.task import Task
 from fast_app.utils.signed_payloads import dumps_signed_bytes
 
@@ -12,6 +14,10 @@ from fast_app.utils.signed_payloads import dumps_signed_bytes
 async def _async_ok(x: int) -> int:
     await asyncio.sleep(0)
     return x + 1
+
+
+def _wrapped_async(x: int) -> Coroutine[Any, Any, int]:
+    return _async_ok(x)
 
 
 def _sync_ok(y: int) -> int:
@@ -70,8 +76,23 @@ def _unsigned_payload_for(func_path: str, *args: Any, **kwargs: Any) -> bytes:
 
 
 @pytest.mark.asyncio
-async def test_task_runs_async_callable_and_acks() -> None:
-    body = _payload_for("tests.test_async_farm_task._async_ok", 41)
+async def test_sync_queue_schedules_a_returned_coroutine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("QUEUE_DRIVER", "sync")
+    finished = asyncio.Event()
+
+    async def job() -> None:
+        finished.set()
+
+    await queue(lambda: job())
+    await asyncio.wait_for(finished.wait(), timeout=1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["_async_ok", "_wrapped_async"])
+async def test_task_runs_async_callable_and_acks(name: str) -> None:
+    body = _payload_for(f"tests.test_async_farm_task.{name}", 41)
     msg = DummyMessage(body)
     task = Task(msg)  # type: ignore[arg-type]
 
