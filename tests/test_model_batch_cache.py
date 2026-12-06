@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar, Optional, assert_type
 
 import pytest
 from bson import ObjectId
@@ -114,12 +114,13 @@ def _reset():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_single_load_returns_model():
+async def test_single_load_returns_model() -> None:
     oid = ObjectId()
     Parent._store[oid] = {"_id": oid, "name": "Alice"}
 
     result = await ModelBatchCache.load(Parent, oid)
 
+    assert_type(result, Parent | None)
     assert result is not None
     assert result._id == oid
     assert result.name == "Alice"

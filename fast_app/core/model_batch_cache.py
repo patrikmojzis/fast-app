@@ -2,19 +2,32 @@ from __future__ import annotations
 
 import asyncio
 from contextvars import ContextVar
-from typing import Any, Dict, List, Optional, Set, Tuple, Type, TYPE_CHECKING
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Generic,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+)
 
 from bson import ObjectId
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model
 
-_batch_cache_var: ContextVar[Optional[Dict[Tuple[type, str], '_KeyedBatchLoader']]] = ContextVar(
-    "model_batch_cache", default=None
-)
+TModel = TypeVar("TModel", bound="Model")
+
+_batch_cache_var: ContextVar[
+    Optional[Dict[Tuple[type, str], "_KeyedBatchLoader[Any]"]]
+] = ContextVar("model_batch_cache", default=None)
 
 
-class _KeyedBatchLoader:
+class _KeyedBatchLoader(Generic[TModel]):
     """Request-scoped batch cache for a single (Model, key_field) pair.
 
     Accumulates lookups within the same event-loop tick and dispatches
@@ -37,13 +50,13 @@ class _KeyedBatchLoader:
     __slots__ = ("_model_cls", "_key_field", "_cache", "_pending",
                  "_scheduled", "_in_flight", "_dirty")
 
-    def __init__(self, model_cls: Type[Model], key_field: str) -> None:
+    def __init__(self, model_cls: Type[TModel], key_field: str) -> None:
         self._model_cls = model_cls
         self._key_field = key_field
-        self._cache: Dict[Any, Optional[Model]] = {}
-        self._pending: Dict[Any, List[asyncio.Future]] = {}
+        self._cache: Dict[Any, Optional[TModel]] = {}
+        self._pending: Dict[Any, List[asyncio.Future[Optional[TModel]]]] = {}
         self._scheduled: bool = False
-        self._in_flight: Dict[Any, asyncio.Future] = {}
+        self._in_flight: Dict[Any, asyncio.Future[Optional[TModel]]] = {}
         self._dirty: Set[Any] = set()
 
     def _normalize_key(self, key: Any) -> Any:
@@ -51,7 +64,7 @@ class _KeyedBatchLoader:
             return ObjectId(key)
         return key
 
-    async def load(self, key: Any) -> Optional[Model]:
+    async def load(self, key: Any) -> Optional[TModel]:
         normalized = self._normalize_key(key)
 
         if normalized in self._cache:
@@ -61,7 +74,7 @@ class _KeyedBatchLoader:
             return await asyncio.shield(self._in_flight[normalized])
 
         loop = asyncio.get_running_loop()
-        future: asyncio.Future[Optional[Model]] = loop.create_future()
+        future: asyncio.Future[Optional[TModel]] = loop.create_future()
         self._in_flight[normalized] = future
         self._pending.setdefault(normalized, []).append(future)
 
@@ -79,13 +92,15 @@ class _KeyedBatchLoader:
         if batch:
             loop.create_task(self._execute_batch(batch))
 
-    async def _execute_batch(self, batch: Dict[Any, List[asyncio.Future]]) -> None:
+    async def _execute_batch(
+        self, batch: Dict[Any, List[asyncio.Future[Optional[TModel]]]]
+    ) -> None:
         keys = list(batch.keys())
 
         try:
             results = await self._model_cls.find({self._key_field: {"$in": keys}})
 
-            result_map: Dict[Any, Model] = {}
+            result_map: Dict[Any, TModel] = {}
             for model in results:
                 key_value = getattr(model, self._key_field, None)
                 if key_value is not None and key_value not in result_map:
@@ -131,7 +146,7 @@ class _KeyedBatchLoader:
                         if not fut.done():
                             fut.set_exception(exc)
 
-    def prime(self, key: Any, value: Optional[Model]) -> None:
+    def prime(self, key: Any, value: Optional[TModel]) -> None:
         normalized = self._normalize_key(key)
         self._cache[normalized] = value
         if normalized in self._in_flight:
@@ -178,7 +193,7 @@ class ModelBatchCache:
             _batch_cache_var.set({})
 
     @staticmethod
-    def _get_store() -> Dict[Tuple[type, str], _KeyedBatchLoader]:
+    def _get_store() -> Dict[Tuple[type, str], _KeyedBatchLoader[Any]]:
         store = _batch_cache_var.get(None)
         if store is None:
             store = {}
@@ -186,7 +201,9 @@ class ModelBatchCache:
         return store
 
     @staticmethod
-    def _get_loader(model_cls: Type[Model], key_field: str = "_id") -> _KeyedBatchLoader:
+    def _get_loader(
+        model_cls: Type[TModel], key_field: str = "_id"
+    ) -> _KeyedBatchLoader[TModel]:
         store = ModelBatchCache._get_store()
         cache_key = (model_cls, key_field)
         if cache_key not in store:
@@ -194,7 +211,9 @@ class ModelBatchCache:
         return store[cache_key]
 
     @staticmethod
-    async def load(model_cls: Type[Model], key: Any, key_field: str = "_id") -> Optional[Model]:
+    async def load(
+        model_cls: Type[TModel], key: Any, key_field: str = "_id"
+    ) -> Optional[TModel]:
         """Load a model instance, batching with concurrent callers."""
         if key is None:
             return None
@@ -202,7 +221,9 @@ class ModelBatchCache:
         return await loader.load(key)
 
     @staticmethod
-    def prime(model_cls: Type[Model], key: Any, value: Optional[Model], key_field: str = "_id") -> None:
+    def prime(
+        model_cls: Type[TModel], key: Any, value: Optional[TModel], key_field: str = "_id"
+    ) -> None:
         """Pre-populate the cache (e.g. after create / update)."""
         if key is None:
             return
@@ -222,8 +243,8 @@ class ModelBatchCache:
             return
 
         if model_cls is None:
-            for loader in store.values():
-                loader.clear_all()
+            for cached_loader in store.values():
+                cached_loader.clear_all()
             return
 
         if key is not None:
