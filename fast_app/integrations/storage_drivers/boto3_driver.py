@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 from typing import Any, Dict, IO, List, Optional, Union
 
@@ -113,42 +114,41 @@ class Boto3Driver(StorageDriver):
             raise FileNotFoundError(f"File not found: {path}") from e
 
     async def files(self, directory: str = "", recursive: bool = False) -> List[str]:
-        prefix = self._key(directory)
-        if prefix and not prefix.endswith("/"):
-            prefix += "/"
-        try:
-            resp = self._client.list_objects_v2(
-                Bucket=self.bucket,
-                Prefix=prefix,
-                Delimiter="" if recursive else "/",
-            )
-            files: List[str] = []
-            for obj in resp.get("Contents", []):
-                key = obj["Key"]
-                if not key.endswith("/"):
-                    files.append(key)
-            return sorted(files)
-        except Exception:
-            return []
+        return await asyncio.to_thread(self._list, directory, recursive, directories=False)
 
     async def directories(self, directory: str = "", recursive: bool = False) -> List[str]:
+        return await asyncio.to_thread(self._list, directory, recursive, directories=True)
+
+    def _list(self, directory: str, recursive: bool, *, directories: bool) -> List[str]:
         prefix = self._key(directory)
         if prefix and not prefix.endswith("/"):
             prefix += "/"
         try:
+            paginator = self._client.get_paginator("list_objects_v2")
+            pages = paginator.paginate(
+                Bucket=self.bucket, Prefix=prefix, Delimiter="" if recursive else "/"
+            )
+            if not directories:
+                return sorted(
+                    obj["Key"]
+                    for page in pages
+                    for obj in page.get("Contents", [])
+                    if not obj["Key"].endswith("/")
+                )
+
             dirs: set[str] = set()
-            if recursive:
-                resp = self._client.list_objects_v2(Bucket=self.bucket, Prefix=prefix)
-                for obj in resp.get("Contents", []):
-                    parts = obj["Key"].split("/")
+            for page in pages:
+                if not recursive:
+                    for entry in page.get("CommonPrefixes", []):
+                        dirs.add(entry["Prefix"].rstrip("/"))
+                    continue
+
+                for obj in page.get("Contents", []):
+                    parts = obj["Key"].removeprefix(prefix).split("/")
                     for i in range(1, len(parts)):
-                        dp = "/".join(parts[:i])
-                        if dp and dp != prefix.rstrip("/"):
-                            dirs.add(dp)
-            else:
-                resp = self._client.list_objects_v2(Bucket=self.bucket, Prefix=prefix, Delimiter="/")
-                for cp in resp.get("CommonPrefixes", []):
-                    dirs.add(cp["Prefix"].rstrip("/"))
+                        relative = "/".join(parts[:i])
+                        if relative:
+                            dirs.add(prefix + relative)
             return sorted(dirs)
         except Exception:
             return []
