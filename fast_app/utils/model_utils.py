@@ -76,8 +76,9 @@ def build_search_query_from_string(query: str, search_fields: list[str] = None) 
 
     word_conditions = []
     for word in words:
+        pattern = _create_flexible_regex(word)
         word_condition = {"$or": [
-            {key: {"$regex": _create_flexible_regex(word), "$options": "iu"}}
+            {key: {"$regex": pattern, "$options": "iu"}}
             for key in normalized_fields
         ]}
         word_conditions.append(word_condition)

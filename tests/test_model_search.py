@@ -69,6 +69,15 @@ def test_build_search_query_from_string_removes_redundant_wildcards():
     assert ".*" not in regex
 
 
+def test_multi_field_search_keeps_each_word_on_every_field() -> None:
+    query = build_search_query_from_string("Alice 42", ["name", "code"])
+
+    for word, clause in zip(["alice", "42"], query["$and"], strict=True):
+        single = build_search_query_from_string(word, ["name"])
+        condition = single["$and"][0]["$or"][0]["name"]
+        assert clause == {"$or": [{"name": condition}, {"code": condition}]}
+
+
 def test_build_search_query_from_string_dedupes_and_limits_terms():
     query = build_search_query_from_string(
         "a alice Alice b 7 7 bob carl dave eve frank grace heidi ivan judy mallory",
