@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import datetime
 from typing import Any, Dict, IO, List, Optional, Union
 
@@ -42,19 +43,17 @@ class Boto3Driver(StorageDriver):
     async def get(self, path: str) -> bytes:
         try:
             resp = self._client.get_object(Bucket=self.bucket, Key=self._key(path))
-            return resp["Body"].read()
+            with closing(resp["Body"]) as body:
+                return body.read()
         except self._ClientError as e:
             raise FileNotFoundError(f"File not found: {path}") from e
 
     # Streaming helper (yields chunks) for proxy downloads
     def stream(self, path: str, chunk_size: int = 8 * 1024):
         resp = self._client.get_object(Bucket=self.bucket, Key=self._key(path))
-        body = resp["Body"]
-        while True:
-            data = body.read(chunk_size)
-            if not data:
-                break
-            yield data
+        with closing(resp["Body"]) as body:
+            while data := body.read(chunk_size):
+                yield data
 
     async def put(self, path: str, content: Union[str, bytes, IO], extra_args: Optional[Dict[str, Any]] = None) -> str:
         key = self._key(path)
