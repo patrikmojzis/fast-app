@@ -1,4 +1,5 @@
-from typing import get_origin, get_args, Union, List
+from types import UnionType
+from typing import Union, get_args, get_origin
 
 from quart import request
 
@@ -6,11 +7,14 @@ from quart import request
 def is_list_type(annotation: object) -> bool:
     """Return True if the annotation represents a (possibly Optional) list type."""
     origin = get_origin(annotation)
-    if origin in (list, List):
-        return True
-    if origin is Union:
-        return any(get_origin(arg) in (list, List) for arg in get_args(annotation))
-    return False
+    if origin in (Union, UnionType):
+        args = get_args(annotation)
+        if len(args) == 2 and type(None) in args:
+            return any(is_list_type(arg) for arg in args)
+        # Preserve how mixed scalar/list unions were parsed on each Python version.
+        return origin is Union and any(get_origin(arg) is list for arg in args)
+    return annotation is list or origin is list
+
 
 def collect_list_values(param_name: str) -> list[str]:
     """Collect list-like values from query string for a given name.

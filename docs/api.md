@@ -50,7 +50,7 @@ When you omit the model, `ExistsValidatorRule` infers it from the field name (e.
 The helper intelligently collects query parameters:
 
 - Scalar fields: `?rep_id=abc123` → `{"rep_id": "abc123"}`
-- List fields: `?tags=a&tags=b` or `?tags[]=a&tags[]=b` or `?tags=a,b,c` → all merged into a list
+- List fields such as `list`, `list[str]` and `list[str] | None` accept repeated keys (`?tags=a&tags=b`), brackets (`?tags[]=a&tags[]=b`) and comma-separated values (`?tags=a,b,c`). You can combine these forms.
 - Type coercion happens during Pydantic validation
 
 ## Pagination

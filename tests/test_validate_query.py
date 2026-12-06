@@ -85,6 +85,26 @@ async def test_validate_query_lists_and_scalars():
 
 
 @pytest.mark.asyncio
+async def test_validate_query_collects_bare_and_optional_lists() -> None:
+    class Filters(BaseModel):
+        tags: list
+        ids: list[int] | None = None
+        labels: list | None = None
+
+    app = Quart(__name__)
+    async with app.test_request_context("/items?tags=a&tags=b&ids=1,2&labels[]=x"):
+        params = await validate_query(Filters)
+        assert params.tags == ["a", "b"]
+        assert params.ids == [1, 2]
+        assert params.labels == ["x"]
+
+    async with app.test_request_context("/items?tags=a"):
+        params = await validate_query(Filters)
+        assert params.ids is None
+        assert params.labels is None
+
+
+@pytest.mark.asyncio
 async def test_validate_query_ignores_unknown_params():
     app = Quart(__name__)
     routes = [Route.get('/items', read_items)]
