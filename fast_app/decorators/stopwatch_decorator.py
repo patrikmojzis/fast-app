@@ -1,11 +1,13 @@
+import inspect
 from functools import wraps
+from typing import Any
 
 from fast_app.core.stopwatch import Stopwatch
 
 
 def stopwatch(func=None, *, logger=None):
     """
-    Decorator that times the execution of a function using the Stopwatch class.
+    Decorator that times the execution of a sync or async function using the Stopwatch class.
     
     Args:
         func: The function to be decorated (when used as @stopwatch)
@@ -24,16 +26,22 @@ def stopwatch(func=None, *, logger=None):
             pass
     """
     def decorator(f):
+        if inspect.iscoroutinefunction(f):
+
+            @wraps(f)
+            async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                with Stopwatch(logger=logger):
+                    return await f(*args, **kwargs)
+
+            return async_wrapper
+
         @wraps(f)
-        def wrapper(*args, **kwargs):
-            sw = Stopwatch(logger=logger)
-            try:
-                result = f(*args, **kwargs)
-                return result
-            finally:
-                sw.stop()
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            with Stopwatch(logger=logger):
+                return f(*args, **kwargs)
+
         return wrapper
-    
+
     # Handle both @stopwatch and @stopwatch() syntax
     if func is None:
         return decorator

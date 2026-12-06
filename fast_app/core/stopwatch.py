@@ -19,18 +19,22 @@ class Stopwatch:
             time.sleep(1)
     """
 
-    def __init__(self, log=True):
+    def __init__(
+        self, log: bool = True, *, logger: logging.Logger | None = None
+    ) -> None:
         self.start_time = time.time()
-        self.end_time = None
+        self.end_time: float | None = None
         self.log = log
+        self.logger = logger
 
-    def stop(self):
+    def stop(self) -> float:
         self.end_time = time.time()
         elapsed = self.end_time - self.start_time
         print(f"Time taken: {elapsed:.2f}s")
 
         if self.log:
-            logging.info(f"Time taken: {elapsed:.2f}s")
+            target = self.logger if self.logger is not None else logging
+            target.info(f"Time taken: {elapsed:.2f}s")
 
         return elapsed
 
