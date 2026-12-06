@@ -32,3 +32,19 @@ async def test_validate_request_success_and_failure():
     resp = await client.post('/items', json={'name': 'test'})
     assert resp.status_code == 200
     assert await resp.get_json() == {'name': 'test'}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", [[], "text", 0, False])
+async def test_validate_request_rejects_non_object_json(payload):
+    app = Quart(__name__)
+    register_routes(app, [Route.post("/items", create_item)])
+
+    response = await app.test_client().post("/items", json=payload)
+
+    assert response.status_code == 422
+    error = await response.get_json()
+    assert error["error_type"] == "invalid_request"
+    assert error["data"] == [
+        {"loc": [], "msg": "Request body must be a JSON object.", "type": "model_type"}
+    ]
