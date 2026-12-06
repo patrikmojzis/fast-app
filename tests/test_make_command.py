@@ -1,4 +1,5 @@
 import argparse
+import runpy
 from pathlib import Path
 
 from fast_app.cli.make_command import MakeCommand
@@ -37,7 +38,9 @@ def test_make_controller_from_pascal_case_name(tmp_path, monkeypatch):
     content = generated.read_text(encoding="utf-8")
     assert "from app.models.property import Property" in content
     assert "async def store(data: PropertySchema):" in content
-    assert "property = await Property.create(data.validated)" in content
+    assert "from quart import g" in content
+    assert "property = await Property.create(g.validated)" in content
+    assert "property = await property.update(g.validated)" in content
 
 
 def test_make_schema_from_suffixed_name_includes_partial_schema(tmp_path, monkeypatch):
@@ -54,7 +57,18 @@ def test_make_schema_from_suffixed_name_includes_partial_schema(tmp_path, monkey
     content = generated.read_text(encoding="utf-8")
     assert "class ModelSchema(Schema):" in content
     assert "@from_schema(ModelSchema, partial=True)" in content
-    assert "class ModelPartialSchema(Schema):" in content
+    assert "class ModelPartialSchema:" in content
+
+    # Fill in the generated schema as an application would.
+    generated.write_text(
+        content.replace("    pass", "    name: str\n    rooms: int = 1", 1),
+        encoding="utf-8",
+    )
+    schemas = runpy.run_path(str(generated))
+    partial = schemas["ModelPartialSchema"]
+    assert issubclass(partial, schemas["ModelSchema"])
+    assert partial(name="New").model_dump(exclude_unset=True) == {"name": "New"}
+    assert partial(rooms=2).model_dump(exclude_unset=True) == {"rooms": 2}
 
 
 def test_make_rule_uses_http_files_rules_directory(tmp_path, monkeypatch):

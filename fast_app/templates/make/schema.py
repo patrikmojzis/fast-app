@@ -8,5 +8,5 @@ class NewClass(Schema):
 
 
 @from_schema(NewClass, partial=True)
-class NewPartialClass(Schema):
+class NewPartialClass:
     pass
