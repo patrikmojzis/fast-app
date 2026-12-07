@@ -1,5 +1,4 @@
 import asyncio
-import inspect
 import logging
 import os
 from typing import Any, Callable
@@ -10,10 +9,9 @@ async def queue(func: Callable[..., Any], *args, **kwargs) -> None:
 
     if driver == "sync":
         logging.debug("[QUEUE] Executing function sync")
-        if inspect.iscoroutinefunction(func):
-            asyncio.create_task(func(*args, **kwargs))
-        else:
-            func(*args, **kwargs)
+        result = func(*args, **kwargs)
+        if asyncio.iscoroutine(result):
+            asyncio.create_task(result)
         return
 
     if driver == "async_farm":

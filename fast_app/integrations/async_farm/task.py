@@ -343,7 +343,10 @@ class Task:
                 if inspect.iscoroutinefunction(func):
                     return await func(*self.args, **self.kwargs)
                 # Execute sync callables off the event loop, with contextvars propagated
-                return await asyncio.to_thread(func, *self.args, **self.kwargs)
+                result = await asyncio.to_thread(func, *self.args, **self.kwargs)
+                if asyncio.iscoroutine(result):
+                    return await result
+                return result
             finally:
                 try:
                     _CURRENT_TASK_CAPTURE.reset(tok_cap)
