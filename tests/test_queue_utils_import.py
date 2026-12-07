@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from fast_app.utils.queue_utils import import_from_path
+from fast_app.utils.queue_utils import import_from_path, to_dotted_path
 
 
 class _C:
@@ -14,10 +14,18 @@ class _C:
         self.called = True
         return x + 1
 
+    @staticmethod
+    def increment(x: int) -> int:
+        return x + 1
+
 
 class _A:
     async def g(self, y: int) -> int:
         await asyncio.sleep(0)
+        return y * 2
+
+    @staticmethod
+    async def double(y: int) -> int:
         return y * 2
 
 
@@ -39,3 +47,12 @@ async def test_import_class_method_auto_bind_async():
     assert await fn(21) == 42
 
 
+def test_import_static_method() -> None:
+    fn = import_from_path(to_dotted_path(_C.increment))
+    assert fn(41) == 42
+
+
+@pytest.mark.asyncio
+async def test_import_async_static_method() -> None:
+    fn = import_from_path(to_dotted_path(_A.double))
+    assert await fn(21) == 42

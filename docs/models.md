@@ -20,7 +20,7 @@ class User(Model):
     name: str | None = None
 ```
 
-Fields declared on the class become persisted attributes. Avoid suffixing the file or class with `Model`; FastApp handles that implicitly.
+Fields declared on the class become persisted attributes. Subclasses inherit these fields and can declare additional fields of their own. Avoid suffixing the file or class with `Model`; FastApp handles that implicitly.
 
 ## Creating and saving
 

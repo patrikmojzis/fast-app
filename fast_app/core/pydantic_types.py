@@ -63,12 +63,6 @@ def _coerce_date_to_utc_datetime(value: object) -> datetime:
     if isinstance(value, date) and not isinstance(value, datetime):
         return datetime.combine(value, datetime.min.time(), tzinfo=timezone.utc)
 
-    # datetime → ensure UTC-aware
-    if isinstance(value, datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
-
     # string
     if isinstance(value, str):
         s = value.strip().replace("Z", "+00:00")
@@ -82,12 +76,17 @@ def _coerce_date_to_utc_datetime(value: object) -> datetime:
 
         # full datetime
         try:
-            dt = datetime.fromisoformat(s)
-            if dt.tzinfo is None:
-                return dt.replace(tzinfo=timezone.utc)
-            return dt.astimezone(timezone.utc)
+            value = datetime.fromisoformat(s)
         except ValueError:
             pass
+
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        try:
+            return value.astimezone(timezone.utc)
+        except OverflowError as exc:
+            raise ValueError("Datetime is out of range in UTC.") from exc
 
     raise ValueError("Invalid datetime/date (expected YYYY-MM-DD or ISO 8601)")
 
@@ -96,7 +95,10 @@ def _coerce_datetime(value: object) -> datetime:
     if isinstance(value, datetime):
         return value
     if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(value, tz=timezone.utc)
+        try:
+            return datetime.fromtimestamp(value, tz=timezone.utc)
+        except (OverflowError, OSError) as exc:
+            raise ValueError("Timestamp is out of range.") from exc
     if isinstance(value, str):
         s = value.strip()
         # Support trailing 'Z' (UTC) which fromisoformat doesn't parse directly

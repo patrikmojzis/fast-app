@@ -51,3 +51,15 @@ async def test_cache_rejects_corrupted_unsigned_payload(monkeypatch: pytest.Monk
 
     assert await Cache.get("user", default="fallback") == "fallback"
     assert "user" not in fake.store
+
+
+@pytest.mark.asyncio
+async def test_remember_caches_the_resolved_callback_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("fast_app.core.cache.r", FakeAsyncRedis())
+
+    value = await Cache.remember("count", lambda: asyncio.sleep(0, result=42))
+
+    assert value == 42
+    assert await Cache.remember("count", lambda: 0) == 42

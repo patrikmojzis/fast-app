@@ -4,6 +4,7 @@ Supports both legacy functions and new contract-based migrations.
 """
 
 import argparse
+import asyncio
 import importlib.util
 import inspect
 from pathlib import Path
@@ -62,7 +63,9 @@ class MigrateCommand(CommandBase):
         runner = self._resolve_runner(module, migration_name)
         if runner is not None:
             try:
-                runner()
+                result = runner()
+                if inspect.iscoroutine(result):
+                    asyncio.run(result)
                 print(f"✅ Migration executed: {migration_name}")
             except Exception as exc:  # noqa: BLE001
                 print(f"❌ Migration failed: {exc}")
@@ -81,7 +84,9 @@ class MigrateCommand(CommandBase):
         spec.loader.exec_module(module)
         return module
 
-    def _resolve_runner(self, module: ModuleType, migration_name: str) -> Optional[Callable[[], None]]:
+    def _resolve_runner(
+        self, module: ModuleType, migration_name: str
+    ) -> Optional[Callable[[], object]]:
         # function migrate()
         func = getattr(module, "migrate", None)
         if callable(func):
@@ -132,7 +137,6 @@ class MigrateCommand(CommandBase):
         )
 
     def _run_contract(self, contract: Migration, migration_name: str) -> None:
-        import asyncio
         async def _run() -> Any:
             contract.boot()
             return await contract.migrate()

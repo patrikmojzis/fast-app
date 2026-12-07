@@ -19,7 +19,7 @@ Drop translations into JSON files and reach for them anywhere in my app with a t
 ### Pick the locale
 - `LOCALE_DEFAULT` decides the starting locale (defaults to `en`). Override it in `.env` or at runtime with `set_locale("cs")`. The value is stored in a context variable, so each async task or request keeps its own setting.
 - `LOCALE_FALLBACK` (defaults to `en`) provides a second chance when the active locale lacks a key.
-- If the folder contents were changed on the fly, use `clear_cache()` to wipe cache.
+- Switching directories with `set_locale_path()` clears cached translations. If files change in the same directory, call `clear_cache()`.
 
 ### Translate in code
 ```python

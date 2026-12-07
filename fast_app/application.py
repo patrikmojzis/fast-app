@@ -77,9 +77,10 @@ class Application:
         return None
 
     def reset(self) -> None:
-        """Reset the application state (useful for testing)."""
-        self._event_registry.clear()
+        """Clear events, boot arguments and custom serialisers for the next boot."""
+        self._event_registry = {}
         self._boot_args.clear()
+        self._serialisers.clear()
         self._are_events_configured = False
 
     def set_boot_args(self, **kwargs) -> None:

@@ -4,6 +4,7 @@ Supports both legacy functions and new contract-based seeders.
 """
 
 import argparse
+import asyncio
 import importlib.util
 import inspect
 from pathlib import Path
@@ -62,7 +63,9 @@ class SeedCommand(CommandBase):
         runner = self._resolve_runner(module, seeder_name)
         if runner is not None:
             try:
-                runner()
+                result = runner()
+                if inspect.iscoroutine(result):
+                    asyncio.run(result)
                 print(f"✅ Seeder executed: {seeder_name}")
             except Exception as exc:  # noqa: BLE001
                 print(f"❌ Seeder failed: {exc}")
@@ -81,7 +84,9 @@ class SeedCommand(CommandBase):
         spec.loader.exec_module(module)
         return module
 
-    def _resolve_runner(self, module: ModuleType, seeder_name: str) -> Optional[Callable[[], None]]:
+    def _resolve_runner(
+        self, module: ModuleType, seeder_name: str
+    ) -> Optional[Callable[[], object]]:
         # function seed()
         func = getattr(module, "seed", None)
         if callable(func):
@@ -129,7 +134,6 @@ class SeedCommand(CommandBase):
         )
 
     def _run_contract(self, contract: Seeder, seeder_name: str) -> None:
-        import asyncio
         async def _run() -> Any:
             contract.boot()
             return await contract.seed()

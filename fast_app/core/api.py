@@ -131,9 +131,9 @@ async def list_paginated(model: type['Model'], resource: type['Resource'], *, fi
     sort = _build_sort_query(params, sort)
     skip = (params.page - 1) * params.per_page
 
-    # Get total records and results at once
+    # Query modifiers may consume or replace top-level filter keys in place.
     total_records, result = await asyncio.gather(
-        model.count(base_filter),
+        model.count(base_filter.copy()),
         model.find(base_filter, limit=params.per_page, skip=skip, sort=sort),
     )
 
@@ -186,8 +186,23 @@ async def validate_request(schema: type[S], *, partial: bool = False) -> S:
         UnprocessableEntityException: If the request body is invalid.
     """
     json_data = await request.get_json()
+    if json_data is None:
+        json_data = {}
+    elif not isinstance(json_data, Mapping):
+        raise UnprocessableEntityException(
+            error_type="invalid_request",
+            message="Request body validation failed.",
+            data=[
+                {
+                    "loc": [],
+                    "msg": "Request body must be a JSON object.",
+                    "type": "model_type",
+                }
+            ],
+        )
+
     try:
-        instance = schema(**(json_data if json_data is not None else {}))
+        instance = schema(**json_data)
     except ValidationError as e:
         # Only catch pydantic parsing here
         raise UnprocessableEntityException(

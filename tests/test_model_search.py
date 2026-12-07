@@ -6,6 +6,7 @@ import pytest
 from bson import ObjectId
 
 from fast_app.contracts.model import Model
+from fast_app.decorators import register_search_relation
 from fast_app.utils.model_utils import (
     MAX_SEARCH_TOKENS,
     MATCH_NOTHING_QUERY,
@@ -67,6 +68,15 @@ def test_build_search_query_from_string_removes_redundant_wildcards():
     regex = query["$and"][0]["$or"][0]["title"]["$regex"]
     assert regex.startswith("[")
     assert ".*" not in regex
+
+
+def test_multi_field_search_keeps_each_word_on_every_field() -> None:
+    query = build_search_query_from_string("Alice 42", ["name", "code"])
+
+    for word, clause in zip(["alice", "42"], query["$and"], strict=True):
+        single = build_search_query_from_string(word, ["name"])
+        condition = single["$and"][0]["$or"][0]["name"]
+        assert clause == {"$or": [{"name": condition}, {"code": condition}]}
 
 
 def test_build_search_query_from_string_dedupes_and_limits_terms():
@@ -139,3 +149,23 @@ async def test_object_id_search_keeps_non_text_default_fields():
     assert SearchProbe._last_pipeline is not None
     clauses = SearchProbe._last_pipeline[0]["$match"]["$or"]
     assert any("owner_id" in clause for clause in clauses)
+
+
+def test_subclass_search_relation_does_not_change_parent_or_siblings() -> None:
+    @register_search_relation("customer_id", "Customer", ["name"])
+    class Order(Model):
+        pass
+
+    class LocalOrder(Order):
+        pass
+
+    @register_search_relation("carrier_id", "Carrier", ["name"])
+    class ShippedOrder(Order):
+        pass
+
+    assert [r["model"] for r in Order.search_relations or []] == ["Customer"]
+    assert LocalOrder.search_relations == Order.search_relations
+    assert [r["model"] for r in ShippedOrder.search_relations or []] == [
+        "Customer",
+        "Carrier",
+    ]

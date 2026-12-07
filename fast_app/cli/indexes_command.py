@@ -101,7 +101,12 @@ class IndexesCommand(CommandBase):
         self._print_plan(plan, verbose=args.verbose)
 
         if args.dry_run:
-            if plan.has_drift:
+            if any(
+                collection.missing
+                or collection.changed
+                or (args.drop_stale and collection.stale)
+                for collection in plan.collections
+            ):
                 raise SystemExit(3)
             return
 

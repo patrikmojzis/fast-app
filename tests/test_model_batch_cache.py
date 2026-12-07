@@ -575,12 +575,13 @@ class SlowFailingModel(Model):
 
 
 @pytest.mark.asyncio
-async def test_prime_wins_even_when_batch_errors():
+@pytest.mark.parametrize("missing", [False, True])
+async def test_prime_wins_even_when_batch_errors(missing: bool) -> None:
     """If prime() is called while a batch is in flight and that batch
     later raises, the primed value should be returned to the waiter
     instead of the exception."""
     oid = ObjectId()
-    fresh = SlowFailingModel(_id=oid, name="fresh")
+    fresh = None if missing else SlowFailingModel(_id=oid, name="fresh")
     SlowFailingModel._find_calls = []
 
     ModelBatchCache.ensure_active()
@@ -591,6 +592,18 @@ async def test_prime_wins_even_when_batch_errors():
 
     # Waiter should get the primed value, not RuntimeError
     assert result is fresh
+
+
+@pytest.mark.asyncio
+async def test_clear_does_not_hide_a_batch_error() -> None:
+    oid = ObjectId()
+    ModelBatchCache.ensure_active()
+    task = asyncio.create_task(ModelBatchCache.load(SlowFailingModel, oid))
+    await asyncio.sleep(0)
+    ModelBatchCache.clear(SlowFailingModel, oid)
+
+    with pytest.raises(RuntimeError, match="db boom"):
+        await task
 
 
 # ---------------------------------------------------------------------------
@@ -625,3 +638,34 @@ async def test_cancelling_one_waiter_does_not_cancel_others(_reset_slow):
     cached = await ModelBatchCache.load(SlowParent, oid)
     assert cached is not None
     assert len(SlowParent._find_calls) == 0
+
+
+@pytest.mark.asyncio
+async def test_cancelled_fetch_releases_waiters_and_allows_retry() -> None:
+    class InterruptedParent(Parent):
+        cancel_next = True
+
+        @classmethod
+        async def find(cls, query: dict[str, Any], **kwargs: Any) -> list[Parent]:
+            if cls.cancel_next:
+                cls.cancel_next = False
+                raise asyncio.CancelledError
+            return await super().find(query, **kwargs)
+
+    first, second = ObjectId(), ObjectId()
+    for oid in (first, second):
+        InterruptedParent._store[oid] = {"_id": oid}
+
+    ModelBatchCache.ensure_active()
+    async with asyncio.timeout(1):
+        results = await asyncio.gather(
+            InterruptedParent.find_by_id(first),
+            InterruptedParent.find_by_id(first),
+            InterruptedParent.find_by_id(second),
+            return_exceptions=True,
+        )
+        assert all(isinstance(result, asyncio.CancelledError) for result in results)
+
+        for oid in (first, second):
+            parent = await InterruptedParent.find_by_id(oid)
+            assert parent is not None and parent.id == oid

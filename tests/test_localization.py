@@ -133,3 +133,17 @@ async def test_use_locale_isolated_between_parallel_tasks(tmp_path):
     assert sk_result == ("sk", "Vitajte na palube")
     assert cs_result == ("cs", "Vitejte na palube")
     assert localization.get_locale() == "en"
+
+
+def test_changing_locale_path_reloads_cached_and_missing_locales(tmp_path):
+    localization = _load_localization(tmp_path, {"en": {"title": "First"}})
+    assert localization.__("title", locale="sk") == "First"
+
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "en.json").write_text(json.dumps({"title": "Second"}))
+    (other / "sk.json").write_text(json.dumps({"title": "Druhý"}))
+    localization.set_locale_path(str(other))
+
+    assert localization.__("title") == "Second"
+    assert localization.__("title", locale="sk") == "Druhý"

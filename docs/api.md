@@ -6,7 +6,9 @@
 
 ### `validate_request(schema, *, partial=False)`
 
-Parse and validate JSON request bodies. Returns the schema instance and stores the validated dictionary in `quart.g.validated`.
+Validate a JSON object and return the schema instance. The validated dictionary is stored in `quart.g.validated`.
+
+Arrays, strings, numbers and booleans return 422. JSON `null` is treated as an empty object.
 
 ```python
 from fast_app.core.api import validate_request
@@ -50,7 +52,7 @@ When you omit the model, `ExistsValidatorRule` infers it from the field name (e.
 The helper intelligently collects query parameters:
 
 - Scalar fields: `?rep_id=abc123` → `{"rep_id": "abc123"}`
-- List fields: `?tags=a&tags=b` or `?tags[]=a&tags[]=b` or `?tags=a,b,c` → all merged into a list
+- List fields such as `list`, `list[str]` and `list[str] | None` accept repeated keys (`?tags=a&tags=b`), brackets (`?tags[]=a&tags[]=b`) and comma-separated values (`?tags=a,b,c`). You can combine these forms.
 - Type coercion happens during Pydantic validation
 
 ## Pagination
@@ -147,7 +149,7 @@ Raises `AppException` if called outside a request context.
 ## Tips
 
 - Use `partial=True` in `validate_request` / `validate_query` for PATCH endpoints to skip unset fields.
-- Pagination helpers run `model.count()` and `model.find()` concurrently via `asyncio.gather` for better performance.
+- `list_paginated()` runs `model.count()` and `model.find()` concurrently with separate filter dictionaries. Nested values are shared, so replace them instead of mutating them in `query_modifier()`.
 - Schema-based filters leverage async rule validation, so you can enforce relational constraints (e.g., `ExistsValidatorRule`) before hitting the database.
 
 With these helpers, controllers stay thin and focused on orchestration while validation and data fetching logic lives in reusable, testable utilities.

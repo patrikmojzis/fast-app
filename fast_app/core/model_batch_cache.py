@@ -112,24 +112,27 @@ class _KeyedBatchLoader:
                         if not fut.done():
                             fut.set_result(fetched)
 
+        except asyncio.CancelledError:
+            # The fetch itself was cancelled. No result will reach its waiters.
+            for key, futures in batch.items():
+                self._in_flight.pop(key, None)
+                self._dirty.discard(key)
+                for fut in futures:
+                    fut.cancel()
+            raise
+
         except Exception as exc:
             for key in batch:
                 self._in_flight.pop(key, None)
-                if key in self._dirty:
-                    # prime() or clear was called during the fetch.
-                    # Use primed value if available; otherwise propagate.
-                    self._dirty.discard(key)
-                    value = self._cache.get(key)
-                    for fut in batch[key]:
-                        if not fut.done():
-                            if value is not None:
-                                fut.set_result(value)
-                            else:
-                                fut.set_exception(exc)
-                else:
-                    for fut in batch[key]:
-                        if not fut.done():
-                            fut.set_exception(exc)
+                self._dirty.discard(key)
+                for fut in batch[key]:
+                    if fut.done():
+                        continue
+                    # A primed miss is authoritative too. Clearing removes the key.
+                    if key in self._cache:
+                        fut.set_result(self._cache[key])
+                    else:
+                        fut.set_exception(exc)
 
     def prime(self, key: Any, value: Optional[Model]) -> None:
         normalized = self._normalize_key(key)

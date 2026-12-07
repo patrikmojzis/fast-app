@@ -72,7 +72,7 @@ Run a migration from `app/db/migrations/<name>.py`.
 fast-app migrate AddIndexToUsers
 ```
 
-The command loads the migration module, prefers classes implementing `fast_app.contracts.migration.Migration`, and falls back to legacy functions (`migrate()`, `run()`). It reports success or failure in the console.
+The command loads the migration module, prefers classes implementing `fast_app.contracts.migration.Migration`, and falls back to legacy functions (`migrate()`, `run()`). The CLI waits for sync and async functions to finish before reporting success or failure.
 
 Override the migrations directory with `--path` (relative to the project root):
 
@@ -140,7 +140,7 @@ Use `--verbose` to print collection-level details and declared index names even 
 - `3` when changes would be applied
 - `1` on runtime errors
 
-By default, stale indexes are kept. Use `--drop-stale` to remove indexes that are not declared by model metadata.
+By default, stale indexes are kept. If they are the only drift, `check` exits with `2` and `sync --dry-run` exits with `0`. Use `sync --dry-run --drop-stale` to preview their removal before running `sync --drop-stale`.
 
 ### `fast-app seed`
 
@@ -150,7 +150,7 @@ Execute a seeder from `app/db/seeders/<name>.py`.
 fast-app seed UserSeeder
 ```
 
-Supports contract-based seeders (implementing `fast_app.contracts.seeder.Seeder`) and legacy `seed()` / `run()` functions.
+Supports contract-based seeders (implementing `fast_app.contracts.seeder.Seeder`) and legacy sync or async `seed()` / `run()` functions.
 
 Override the seeders directory with `--path` (relative to the project root):
 

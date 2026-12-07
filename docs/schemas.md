@@ -48,8 +48,8 @@ When I need quick coercion helpers, `fast_app.core.pydantic_types` ships a handf
 
 - `ObjectIdField`: Accepts strings or `ObjectId` instances and serialises back to hex strings.
 - `DateField`: Parses ISO strings into Python `date`, serialising back to ISO date format.
-- `MongoDateField`: Accepts ISO dates or datetimes and normalises them into UTC `datetime` values, useful when persisting date-like values through MongoDB.
-- `DateTimeField`: Parses ISO datetime strings (including `Z`) into Python `datetime`, serialising back to ISO format.
+- `MongoDateField`: Accepts ISO dates or datetimes and normalises them into UTC `datetime` values, useful when persisting date-like values through MongoDB. Values that fall outside Python’s datetime range after conversion to UTC fail validation.
+- `DateTimeField`: Parses ISO datetime strings (including `Z`) and numeric Unix timestamps in seconds, serialising back to ISO format. Timestamps outside the supported range fail validation.
 - `IntFromStrField`: Coerces numeric strings and exact floats to integers, rejecting booleans and fractional floats.
 - `JSONField`: Allows raw dict/list input or JSON strings and returns Python objects.
 - `ShortStr`: Strips whitespace and constrains length to 1–255 characters.
