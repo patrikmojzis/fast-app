@@ -130,6 +130,30 @@ def test_mongo_profile_runs_with_danger_flag(monkeypatch: pytest.MonkeyPatch) ->
     assert client.closed is True
 
 
+@pytest.mark.parametrize("action", ["stats", "profile"])
+@pytest.mark.parametrize("seconds", ["nan", "inf", "1e999"])
+def test_mongo_rejects_nonfinite_window_before_connecting(
+    action: str,
+    seconds: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    command = MongoCommand()
+    parser = argparse.ArgumentParser()
+    command.configure_parser(parser)
+    args = parser.parse_args([action, "--seconds", seconds])
+    monkeypatch.setattr(mongo_command, "configure_env_from_app_config", lambda: None)
+    monkeypatch.setattr(
+        command, "_build_client", lambda: pytest.fail("Unexpected client")
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        command.execute(args)
+
+    assert exc.value.code == 2
+    assert "--seconds" in capsys.readouterr().out
+
+
 def test_mongo_profile_rejects_invalid_sample_rate(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

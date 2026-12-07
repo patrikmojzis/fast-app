@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import os
 import sys
 
@@ -284,6 +285,9 @@ class MongoCommand(CommandBase):
     def _validate_args(args: argparse.Namespace) -> None:
         if args.seconds <= 0:
             print("Mongo command failed: --seconds must be greater than 0.")
+            raise SystemExit(2)
+        if not math.isfinite(args.seconds):
+            print("Mongo command failed: --seconds must be finite.")
             raise SystemExit(2)
         if args.limit < 0:
             print("Mongo command failed: --limit must be 0 or greater.")
