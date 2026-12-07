@@ -9,6 +9,8 @@ def is_list_type(annotation: object) -> bool:
     origin = get_origin(annotation)
     if origin in (Union, UnionType):
         args = get_args(annotation)
+        # Two members including None means T | None. Without the length check,
+        # str | list | None would collect all values instead of keeping the first.
         if len(args) == 2 and type(None) in args:
             return any(is_list_type(arg) for arg in args)
         # Preserve how mixed scalar/list unions were parsed on each Python version.

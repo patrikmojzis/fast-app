@@ -105,6 +105,17 @@ async def test_validate_query_collects_bare_and_optional_lists() -> None:
 
 
 @pytest.mark.asyncio
+async def test_validate_query_keeps_first_value_for_str_or_bare_list_or_none() -> None:
+    class Filters(BaseModel):
+        tag: str | list | None = None
+
+    app = Quart(__name__)
+    async with app.test_request_context("/items?tag=a&tag=b"):
+        params = await validate_query(Filters)
+        assert params.tag == "a"
+
+
+@pytest.mark.asyncio
 async def test_validate_query_ignores_unknown_params():
     app = Quart(__name__)
     routes = [Route.get('/items', read_items)]
