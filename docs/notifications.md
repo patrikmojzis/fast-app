@@ -25,7 +25,7 @@ You can also call `await notification.send(user)` directly without decorating th
 Use the CLI to scaffold notification and channel classes:
 
 ```bash
-fast-app make notification EmailOTPNotification
+fast-app make notification WelcomeNotification
 fast-app make notification_channel MailChannel
 ```
 
@@ -54,27 +54,17 @@ from app.notification_channels.mail_channel import MailChannel
 
 if TYPE_CHECKING:
     from fast_app import Model, NotificationChannel
-    from app.models.email_otp import EmailOTP
 
 
-class EmailOTPNotification(Notification):
-    def __init__(self, email_otp: "EmailOTP"):
-        self.email_otp = email_otp
-
+class WelcomeNotification(Notification):
     def via(self, notifiable: "Model") -> list["NotificationChannel"]:
         return [MailChannel()]
 
     async def to_mail(self, notifiable: "Model") -> MailMessage:
-        otp = str(self.email_otp.otp)
-        otp = otp[:3] + "-" + otp[3:] if len(otp) > 3 else otp
-
-        return MailMessage(
-            subject=f"🔑 {otp} is your verification code",
-            body=f"Your code: {otp}. Expires in 15 minutes.",
-        )
+        return MailMessage(subject="Welcome!", body="Thanks for signing up.")
 ```
 
-The notification class holds state (e.g., `email_otp`) and transforms it into channel-specific payloads.
+Queued notifications can persist in a broker. Avoid including secrets in queued payloads, logs or message subjects.
 
 ## Creating a channel
 
@@ -110,11 +100,9 @@ class MailChannel(NotificationChannel):
 Call `await notification.send(notifiable)` from anywhere in your application:
 
 ```python
-from app.models.email_otp import EmailOTP
-from app.notifications.email_otp_notification import EmailOTPNotification
+from app.notifications.welcome_notification import WelcomeNotification
 
-otp = await EmailOTP.create({"user_id": user.id, "otp": "123456"})
-await EmailOTPNotification(otp).send(user)
+await WelcomeNotification().send(user)
 ```
 
 Under the hood, `send()`:
@@ -209,10 +197,10 @@ class SMSChannel(NotificationChannel):
         await send_sms(to=phone, body=message)
 ```
 
-Extend the earlier notification to keep its constructor and mail formatting.
+Extend the welcome notification to reuse its mail formatting.
 
 ```python
-class EmailAndSMSNotification(EmailOTPNotification):
+class EmailAndSMSNotification(WelcomeNotification):
     def via(self, notifiable):
         channels = super().via(notifiable)
         if notifiable.get("phone"):
@@ -220,7 +208,7 @@ class EmailAndSMSNotification(EmailOTPNotification):
         return channels
 
     async def to_sms(self, notifiable):
-        return f"Your verification code: {self.email_otp.otp}"
+        return "Thanks for signing up."
 ```
 
 ## Tips
