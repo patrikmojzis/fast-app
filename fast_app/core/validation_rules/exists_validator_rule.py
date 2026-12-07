@@ -102,6 +102,9 @@ class ExistsValidatorRule(ValidatorRule):
                     item = ObjectId(item)
             normalized_items.append(item)
 
+        if self.is_object_id and len(normalized_items) > 1:
+            normalized_items = list(dict.fromkeys(normalized_items))
+
         if len(normalized_items) == 1:
             exists_results = [await model_class.exists({self.db_key: normalized_items[0]})]
         else:

@@ -1,5 +1,6 @@
 import pytest
-from fast_validation import Schema
+from bson import ObjectId
+from fast_validation import Schema, ValidationRuleException
 from quart import Quart, jsonify, g
 
 from fast_app import Route, validate_request, Model
@@ -97,3 +98,23 @@ async def test_rule_validation_infer_model():
     data = await resp.get_json()
     assert data['rep_id'] == "6563e5a79999999999999999"
 
+
+@pytest.mark.asyncio
+async def test_exists_checks_each_distinct_object_id_without_changing_input() -> None:
+    present, missing = ObjectId(), ObjectId()
+    checked: list[ObjectId] = []
+
+    class Reference(Model):
+        @classmethod
+        async def exec_count(cls, query: dict, **kwargs: object) -> int:
+            checked.append(query["_id"])
+            return int(query["_id"] == present)
+
+    rule = ExistsValidatorRule(model=Reference, each=True)
+    values = [present, str(present), missing, str(missing)]
+    with pytest.raises(ValidationRuleException, match="not found"):
+        await rule.validate(value=values, data={}, loc=("refs",))
+
+    assert len(checked) == 2
+    assert set(checked) == {present, missing}
+    assert values == [present, str(present), missing, str(missing)]
