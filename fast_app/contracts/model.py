@@ -598,7 +598,7 @@ class Model:
         return query
     
     @classmethod
-    def scope(cls, query=None):
+    def scope(cls: type[T], query: Optional[Dict[str, Any]] = None) -> QueryBuilder[T]:
         """Initialize a query builder with optional starting query"""
         return QueryBuilder(cls, query or {})
 
