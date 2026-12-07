@@ -31,7 +31,7 @@ def import_from_path(path: str) -> Any:
     - package.module.func
     - package.module:func
     - package.module.Class
-    - package.module.Class.method (auto-binds by instantiating Class with no args)
+    - package.module.Class.method (only instance methods need a no-arg constructor)
     """
     dotted = path.replace(":", ".")
     parts = dotted.split(".")
@@ -66,7 +66,9 @@ def import_from_path(path: str) -> Any:
 
     # Auto-bind unbound instance method defined on a class
     if isinstance(prev, type) and isinstance(obj, types.FunctionType):
-        # obj is function defined on class `prev` (descriptor). Create a callable that instantiates and dispatches
+        if isinstance(inspect.getattr_static(prev, attrs[-1], None), staticmethod):
+            return obj
+
         func = obj
         cls = prev
         if inspect.iscoroutinefunction(func):

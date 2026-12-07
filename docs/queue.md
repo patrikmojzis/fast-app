@@ -28,7 +28,7 @@ async def send_welcome_email(user_id: str):
 await queue(send_welcome_email, user_id="66f2d3...")
 ```
 
-The function signature must be importable (defined at module level with a dotted path). Lambdas and nested functions won't work with `async_farm`.
+With `async_farm`, the worker imports the callable by its dotted path. Module-level functions and static methods receive the arguments you queue. For instance methods, the worker creates a new instance with no constructor arguments. Lambdas and nested functions won't work.
 
 ## Timeouts
 
