@@ -53,10 +53,17 @@ async def get_db():
 async def clear():
     global mongo, db
     current_mongo = mongo
-    await stop_change_stream_watcher()
+    watcher_stopped = False
     try:
-        if current_mongo is not None:
-            current_mongo.close()
+        await stop_change_stream_watcher()
+        watcher_stopped = True
     finally:
         mongo = None
         db = None
+        if current_mongo is not None:
+            try:
+                current_mongo.close()
+            except Exception:
+                if watcher_stopped:
+                    raise
+                logging.exception("Mongo client close failed after watcher error")
