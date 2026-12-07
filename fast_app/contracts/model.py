@@ -49,6 +49,14 @@ class Model:
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        # A parent may already have cached its own field lists.
+        cls._cached_model_fields = None
+        cls._cached_fillable_fields = None
+        cls._cached_all_fields = None
+        cls._cached_text_searchable_fields = None
+        super().__init_subclass__(**kwargs)
+
     def __init__(self, *args, **kwargs):
         self.observers: list['Observer'] = [] 
         self.clean: dict[str, Any] = {}
