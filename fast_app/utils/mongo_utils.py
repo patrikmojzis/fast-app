@@ -22,17 +22,25 @@ class DatabaseCacheFlusher(monitoring.CommandListener):
             "dropDatabase",
             "renameCollection",
         ]:
-            try:
-                collection = (
-                    event.command.get(event.command_name)
-                    or event.command.get("collection")
-                    or event.command.get("renameCollection")
-                )
-                if isinstance(collection, str):
-                    collection_name = collection.split(".")[-1]
-                    bump_collection_version(collection_name)
-            except Exception:
-                pass
+            command = event.command
+            if event.command_name == "renameCollection":
+                # Only rename uses fully qualified database.collection namespaces.
+                collections = {
+                    namespace.split(".", 1)[-1]
+                    for namespace in (command.get("renameCollection"), command.get("to"))
+                    if isinstance(namespace, str)
+                }
+            else:
+                collection = command.get(event.command_name) or command.get("collection")
+                if not isinstance(collection, str):
+                    return
+                collections = {collection}
+
+            for name in collections:
+                try:
+                    bump_collection_version(name)
+                except Exception:
+                    pass
 
     def succeeded(self, event) -> None:  # type: ignore[override]
         pass
