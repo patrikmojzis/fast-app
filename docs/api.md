@@ -6,7 +6,9 @@
 
 ### `validate_request(schema, *, partial=False)`
 
-Parse and validate JSON request bodies. Returns the schema instance and stores the validated dictionary in `quart.g.validated`.
+Validate a JSON object and return the schema instance. The validated dictionary is stored in `quart.g.validated`.
+
+Arrays, strings, numbers and booleans return 422. JSON `null` is treated as an empty object.
 
 ```python
 from fast_app.core.api import validate_request
