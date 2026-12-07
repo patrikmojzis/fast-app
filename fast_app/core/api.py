@@ -131,9 +131,9 @@ async def list_paginated(model: type['Model'], resource: type['Resource'], *, fi
     sort = _build_sort_query(params, sort)
     skip = (params.page - 1) * params.per_page
 
-    # Get total records and results at once
+    # Query modifiers may consume or replace top-level filter keys in place.
     total_records, result = await asyncio.gather(
-        model.count(base_filter),
+        model.count(base_filter.copy()),
         model.find(base_filter, limit=params.per_page, skip=skip, sort=sort),
     )
 

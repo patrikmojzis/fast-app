@@ -149,7 +149,7 @@ Raises `AppException` if called outside a request context.
 ## Tips
 
 - Use `partial=True` in `validate_request` / `validate_query` for PATCH endpoints to skip unset fields.
-- Pagination helpers run `model.count()` and `model.find()` concurrently via `asyncio.gather` for better performance.
+- `list_paginated()` runs `model.count()` and `model.find()` concurrently with separate filter dictionaries. Nested values are shared, so replace them instead of mutating them in `query_modifier()`.
 - Schema-based filters leverage async rule validation, so you can enforce relational constraints (e.g., `ExistsValidatorRule`) before hitting the database.
 
 With these helpers, controllers stay thin and focused on orchestration while validation and data fetching logic lives in reusable, testable utilities.
