@@ -625,3 +625,34 @@ async def test_cancelling_one_waiter_does_not_cancel_others(_reset_slow):
     cached = await ModelBatchCache.load(SlowParent, oid)
     assert cached is not None
     assert len(SlowParent._find_calls) == 0
+
+
+@pytest.mark.asyncio
+async def test_cancelled_fetch_releases_waiters_and_allows_retry() -> None:
+    class InterruptedParent(Parent):
+        cancel_next = True
+
+        @classmethod
+        async def find(cls, query: dict[str, Any], **kwargs: Any) -> list[Parent]:
+            if cls.cancel_next:
+                cls.cancel_next = False
+                raise asyncio.CancelledError
+            return await super().find(query, **kwargs)
+
+    first, second = ObjectId(), ObjectId()
+    for oid in (first, second):
+        InterruptedParent._store[oid] = {"_id": oid}
+
+    ModelBatchCache.ensure_active()
+    async with asyncio.timeout(1):
+        results = await asyncio.gather(
+            InterruptedParent.find_by_id(first),
+            InterruptedParent.find_by_id(first),
+            InterruptedParent.find_by_id(second),
+            return_exceptions=True,
+        )
+        assert all(isinstance(result, asyncio.CancelledError) for result in results)
+
+        for oid in (first, second):
+            parent = await InterruptedParent.find_by_id(oid)
+            assert parent is not None and parent.id == oid
