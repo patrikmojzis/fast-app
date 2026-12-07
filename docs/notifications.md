@@ -4,7 +4,7 @@ Notifications provide a unified interface for sending messages across multiple c
 
 ## Making models notifiable
 
-Models that receive notifications need the `@notifiable` decorator:
+Use `@notifiable` to call `await user.notify(notification)` on a model.
 
 ```python
 from fast_app import Model
@@ -18,20 +18,20 @@ class User(Model):
     phone: str | None = None
 ```
 
-The decorator adds notification helpers to the model (currently just marks it as notifiable; channels determine routing logic).
+You can also call `await notification.send(user)` directly without decorating the model.
 
 ## Generating notifications and channels
 
 Use the CLI to scaffold notification and channel classes:
 
 ```bash
-fast-app make notification EmailOTP
+fast-app make notification WelcomeNotification
 fast-app make notification_channel MailChannel
 ```
 
 Notifications go to `app/notifications/`, channels to `app/notification_channels/`.
 
-For common channels (mail, Telegram), publish pre-built templates:
+For mail and Telegram, you can publish a pre-built channel instead of generating one.
 
 ```bash
 fast-app publish mail_notification_channel
@@ -54,33 +54,24 @@ from app.notification_channels.mail_channel import MailChannel
 
 if TYPE_CHECKING:
     from fast_app import Model, NotificationChannel
-    from app.models.email_otp import EmailOTP
 
 
-class EmailOTPNotification(Notification):
-    def __init__(self, email_otp: "EmailOTP"):
-        self.email_otp = email_otp
-
+class WelcomeNotification(Notification):
     def via(self, notifiable: "Model") -> list["NotificationChannel"]:
         return [MailChannel()]
 
     async def to_mail(self, notifiable: "Model") -> MailMessage:
-        otp = str(self.email_otp.otp)
-        otp = otp[:3] + "-" + otp[3:] if len(otp) > 3 else otp
-
-        return MailMessage(
-            subject=f"🔑 {otp} is your verification code",
-            body=f"Your code: {otp}. Expires in 15 minutes.",
-        )
+        return MailMessage(subject="Welcome!", body="Thanks for signing up.")
 ```
 
-The notification class holds state (e.g., `email_otp`) and transforms it into channel-specific payloads.
+Queued notifications can persist in a broker. Avoid including secrets in queued payloads, logs or message subjects.
 
 ## Creating a channel
 
 Channels extend `fast_app.contracts.notification_channel.NotificationChannel` and implement `send(notifiable, notification)`:
 
 ```python
+import asyncio
 from typing import TYPE_CHECKING
 
 from fast_app import NotificationChannel
@@ -94,10 +85,12 @@ if TYPE_CHECKING:
 class MailChannel(NotificationChannel):
     async def send(self, notifiable: "User", notification: "Notification"):
         if receiver_mail := notifiable.get("email"):
-            await Mail.send(receiver_mail, await notification.to_mail(notifiable))
+            message = await notification.to_mail(notifiable)
+            await asyncio.to_thread(Mail.send, receiver_mail, message)
 ```
 
-Channels:
+`Mail.send()` is synchronous. Running it in a worker thread keeps the event loop free during delivery.
+
 1. Extract recipient details from the `notifiable` model (e.g., `user.email`)
 2. Call the notification's channel-specific method (`to_mail`)
 3. Send via the integration (e.g., `Mail.send`)
@@ -107,10 +100,9 @@ Channels:
 Call `await notification.send(notifiable)` from anywhere in your application:
 
 ```python
-from app.notifications.email_otp_notification import EmailOTPNotification
+from app.notifications.welcome_notification import WelcomeNotification
 
-otp = await EmailOTP.create({"user_id": user.id, "otp": "123456"})
-await EmailOTPNotification(otp).send(user)
+await WelcomeNotification().send(user)
 ```
 
 Under the hood, `send()`:
@@ -163,64 +155,67 @@ Configure via environment variables:
 ### Expo Push Notifications
 
 ```python
-from fast_app.integrations.notifications.expo import Expo
+from fast_app.integrations.notifications.expo import send_via_push_notification
 
-await Expo.send_push_notification(
-    tokens=["ExponentPushToken[...]"],
+send_via_push_notification(
+    push_token="ExponentPushToken[...]",
     title="New message",
     body="You have a new chat message",
 )
 ```
 
-Requires `EXPO_ACCESS_TOKEN`.
+This synchronous helper sends to one token per call. Set `EXPO_AUTHORIZATION_TOKEN` if your project uses Expo push access tokens.
 
 ### Slack
 
 ```python
-from fast_app.integrations.notifications.slack import Slack
+import os
 
-await Slack.send_message(
-    channel="#alerts",
-    text="Deployment completed successfully",
+from fast_app.integrations.notifications.slack import send_via_slack
+
+await send_via_slack(
+    payload={"text": "Deployment completed successfully"},
+    webhook_url=os.environ["SLACK_WEBHOOK_URL"],
 )
 ```
 
-Configure via `SLACK_WEBHOOK_URL`.
+The example reads the incoming webhook URL from `SLACK_WEBHOOK_URL` and passes it to the helper.
 
 ## Custom channels
 
-Create a custom channel for any service:
+This example assumes your app defines an async `send_sms(to=..., body=...)` helper in `app/services/sms.py`.
 
 ```python
 from fast_app import NotificationChannel
+from app.services.sms import send_sms
 
 
 class SMSChannel(NotificationChannel):
     async def send(self, notifiable, notification):
         phone = notifiable.get("phone")
         message = await notification.to_sms(notifiable)
-        await twilio_client.messages.create(to=phone, body=message)
+        await send_sms(to=phone, body=message)
 ```
 
-Add a `to_sms()` method to your notifications:
+Extend the welcome notification to reuse its mail formatting.
 
 ```python
-class EmailOTPNotification(Notification):
+class EmailAndSMSNotification(WelcomeNotification):
     def via(self, notifiable):
-        channels = [MailChannel()]
+        channels = super().via(notifiable)
         if notifiable.get("phone"):
             channels.append(SMSChannel())
         return channels
 
     async def to_sms(self, notifiable):
-        return f"Your verification code: {self.email_otp.otp}"
+        return "Thanks for signing up."
 ```
 
 ## Tips
 
 - Use `via(notifiable)` to conditionally select channels based on user preferences or availability (e.g., only send SMS if phone is present).
 - Keep notification classes stateless except for the data they carry; channels handle delivery logic.
-- Test notifications by calling `notification.to_mail(user)` directly without invoking `send()`.
+- Test notifications by calling `await notification.to_mail(user)` directly without invoking `send()`.
 - Combine with events: dispatch an event that triggers a listener which sends a notification.
 
 Notifications centralize message formatting and delivery, making it easy to support new channels or update content without touching controllers.
