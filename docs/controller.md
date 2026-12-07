@@ -9,18 +9,13 @@ Place controllers under `app/http_files/controllers/`.
 Controllers are regular Python modules exporting async functions. Combine them with schemas, models, and resources for a clean flow.
 
 ```python
-from typing import Literal
-
-from fast_app import Schema, ExistsValidatorRule, paginate
-from fast_app.core.pydantic_types import ObjectIdField
 from quart import g
-from pydantic import Field
 
+from fast_app import paginate
 from app.http_files.resources.lead_resource import LeadResource
-from app.http_files.schemas.lead_schema import LeadSchema
+from app.http_files.schemas.lead_schema import LeadPartialSchema, LeadSchema
 from app.models.lead import Lead
-from app.models.rep import Rep
-from app.models.county import County
+
 
 async def index():
     return await paginate(Lead, LeadResource)
@@ -31,17 +26,28 @@ async def show(lead: Lead):
 
 
 async def store(data: LeadSchema):
-    lead = await Lead.create(data.validated)
+    lead = await Lead.create(g.validated)
     return LeadResource(lead)
 
 
-async def update(lead: Lead, data: LeadSchema):
-    await lead.update(data.validated)
+async def update(lead: Lead, data: LeadPartialSchema):
+    await lead.update(g.validated)
     return LeadResource(lead)
 
 
 async def destroy(lead: Lead):
     await lead.delete()
+```
+
+FastApp validates the annotated `data` argument and stores the resulting dictionary in `g.validated`. PATCH includes only the supplied fields. To let callers omit fields required on creation, define a partial schema alongside `LeadSchema` in `app/http_files/schemas/lead_schema.py`. The decorator supplies the base class.
+
+```python
+from fast_validation import from_schema
+
+
+@from_schema(LeadSchema, partial=True)
+class LeadPartialSchema:
+    pass
 ```
 
 ## Patterns for larger controllers
