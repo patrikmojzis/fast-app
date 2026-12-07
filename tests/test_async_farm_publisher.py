@@ -7,6 +7,7 @@ import pytest
 
 from fast_app.integrations.async_farm import publisher
 from fast_app.integrations.async_farm.publisher import enqueue_callable
+from fast_app.integrations.async_farm.task import Task
 from fast_app.utils.signed_payloads import loads_signed_bytes
 
 
@@ -131,5 +132,27 @@ async def test_close_publisher_pools_recreates_transport(monkeypatch: pytest.Mon
         assert connections[1] is not connections[0]
         assert connections[1].close_calls == 0
         assert len(exchange.published) == 2
+    finally:
+        await publisher._close_publisher_pools()
+
+
+@pytest.mark.asyncio
+async def test_job_timeouts_stay_out_of_callable_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exchange = DummyExchange()
+
+    async def fake_connect_robust(*args: Any, **kwargs: Any) -> DummyConnection:
+        return DummyConnection(exchange)
+
+    monkeypatch.setattr(publisher.aio_pika, "connect_robust", fake_connect_robust)
+    await publisher._close_publisher_pools()
+    try:
+        await enqueue_callable(sample, x=41, __soft_timeout_s=5, __hard_timeout_s=10)
+        message, _ = exchange.published[0]
+        task = Task(message)
+        assert task.soft_timeout_s == 5
+        assert task.hard_timeout_s == 10
+        assert task.kwargs == {"x": 41}
     finally:
         await publisher._close_publisher_pools()
