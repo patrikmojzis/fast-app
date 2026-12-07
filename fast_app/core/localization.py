@@ -147,7 +147,9 @@ def clear_cache() -> None:
 # Optional: allow tests or apps to override locale path at runtime
 def set_locale_path(path: str) -> None:
     global _LOCALE_PATH
-    _LOCALE_PATH = path
+    if path != _LOCALE_PATH:
+        _LOCALE_PATH = path
+        clear_cache()
 
 
 # Elegant aliases - variations on the theme
