@@ -1,7 +1,7 @@
 import asyncio
 import inspect
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Union, Any, Awaitable, Optional
+from typing import TYPE_CHECKING, Any, Awaitable, Optional, TypeVar, Union
 
 from quart import jsonify, Response
 
@@ -20,8 +20,14 @@ DataT = Union[
     Awaitable[Optional[list["Model"]]],
 ]
 
+_TModel = TypeVar("_TModel", bound="Model")
+
+
 class Resource(ABC):
-    def __init__(self, data: DataT):
+    # Lists are invariant, so list[Model] alone rejects results like list[Stock].
+    def __init__(
+        self, data: DataT | list[_TModel] | Awaitable[Optional[list[_TModel]]]
+    ) -> None:
         """
         Base class for all resources.
         Supports:
