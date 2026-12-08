@@ -126,7 +126,8 @@ class Model:
                     # Skip ClassVar annotations and internal control fields
                     if get_origin(hint) is ClassVar:
                         continue
-                    annotations[name] = hint
+                    # The MRO visits the most specific declaration first.
+                    annotations.setdefault(name, hint)
 
         cls._cached_model_fields = annotations
         return annotations
