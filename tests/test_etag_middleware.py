@@ -1,5 +1,5 @@
 import pytest
-from quart import Quart, jsonify
+from quart import Quart, Response, jsonify
 
 from fast_app import Route
 from fast_app.core.middlewares.etag_middleware import EtagMiddleware
@@ -25,3 +25,29 @@ async def test_etag_middleware_sets_and_respects_header():
     # Second request with ETag should return 304
     resp2 = await client.get('/data', headers={'If-None-Match': etag})
     assert resp2.status_code == 304
+
+
+@pytest.mark.asyncio
+async def test_etag_skips_plain_text() -> None:
+    async def text() -> Response:
+        return Response("hello", mimetype="text/plain")
+
+    app = Quart(__name__)
+    register_routes(app, [Route.get("/text", text, middlewares=[EtagMiddleware])])
+
+    page = await app.test_client().get("/text")
+    assert await page.get_data() == b"hello"
+    assert "ETag" not in page.headers
+
+
+@pytest.mark.asyncio
+async def test_etag_passes_through_response_tuples() -> None:
+    async def created() -> tuple[Response, int]:
+        return jsonify({"id": 1}), 201
+
+    app = Quart(__name__)
+    register_routes(app, [Route.post("/items", created, middlewares=[EtagMiddleware])])
+
+    item = await app.test_client().post("/items")
+    assert item.status_code == 201
+    assert await item.get_json() == {"id": 1}
