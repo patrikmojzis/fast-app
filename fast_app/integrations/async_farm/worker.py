@@ -14,7 +14,7 @@ from aio_pika import ExchangeType, Message
 
 import fast_app.boot  # noqa: F401
 from fast_app.integrations.async_farm.task import Task
-from fast_app.utils.async_farm_utils import decode_message
+from fast_app.utils.async_farm_utils import close_after_setup_failure, decode_message
 
 # Environment configuration with sensible defaults
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
@@ -65,17 +65,22 @@ class AsyncFarmWorker:
 
         logging.debug("[WORKER] Starting farm worker...")
         self.connection = await aio_pika.connect_robust(RABBITMQ_URL)
-
-        await self.setup_control()
-        await self.setup_job_listener()
-
-        loop = asyncio.get_running_loop()
         try:
-            loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
-            loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
-        except NotImplementedError:
-            # Signals may be unavailable (e.g., on Windows or non-main thread)
-            pass
+            await self.setup_control()
+            await self.setup_job_listener()
+
+            loop = asyncio.get_running_loop()
+            try:
+                loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
+                loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
+            except NotImplementedError:
+                # Signals may be unavailable (e.g., on Windows or non-main thread)
+                pass
+        except (Exception, asyncio.CancelledError):
+            await close_after_setup_failure(
+                self.control_channel, self.jobs_channel, self.connection
+            )
+            raise
 
         try:
             await asyncio.gather(
