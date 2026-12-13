@@ -1,4 +1,5 @@
 # app/models/model.py
+from collections.abc import Callable
 from copy import deepcopy
 from datetime import datetime
 from types import UnionType
@@ -6,6 +7,7 @@ from typing import Annotated, Optional, TypeVar, ClassVar, Any, get_type_hints, 
 from typing import TYPE_CHECKING
 
 from bson import ObjectId
+from pymongo import ReturnDocument
 
 from fast_app.contracts.policy import Policy  # noqa: F401 - used for resolving forward refs in get_type_hints
 from fast_app.core.indexes import Index
@@ -28,6 +30,9 @@ from fast_app.contracts.factory import Factory
 
 T = TypeVar('T', bound='Model')
 TRelated = TypeVar('TRelated', bound='Model')
+# Model.dict shadows the builtin when Python evaluates annotations lazily.
+UpdateValues = dict[str, Any]
+UpdateExpressions = Callable[[UpdateValues], UpdateValues]
 
 
 class Model:
@@ -106,8 +111,16 @@ class Model:
     async def exec_count(cls, *args, **kwargs) -> int:
         return await (await cls.collection_cls()).count_documents(*args, **kwargs)
 
-    async def save(self) -> Self:
-        if self._id:
+    async def save(
+        self, *, update_expressions: Optional[UpdateExpressions] = None
+    ) -> Self:
+        if update_expressions is not None:
+            # The request cache can hold this instance, including unsaved edits.
+            ModelBatchCache.clear(type(self))
+            if not self._id:
+                raise ValueError("Update expressions require a persisted model")
+            await self._update(update_expressions=update_expressions)
+        elif self._id:
             await self._update()
         else:
             await self._create()
@@ -210,7 +223,16 @@ class Model:
                 payload["$currentDate"] = {"updated_at": True}
         return payload
 
-    async def _update(self) -> None:
+    @classmethod
+    def _check_expression_fields(cls, values: UpdateValues) -> None:
+        allowed = set(cls.fillable_fields()) - Model.protected
+        invalid = values.keys() - allowed
+        if invalid:
+            raise ValueError(f"Non-fillable fields in update: {sorted(invalid)}")
+
+    async def _update(
+        self, *, update_expressions: Optional[UpdateExpressions] = None
+    ) -> None:
         dirty_fields = self.dirty_fields()
         if not dirty_fields:
             self.clean = {}
@@ -224,16 +246,50 @@ class Model:
 
         coll = await self.collection()
         query = await self.query_modifier({'_id': self._id}, "update", self.collection_name())
-        update_payload = self._build_update_payload(
-            set_values={key: self.get(key) for key in dirty_fields},
-            extra_ops=None,
-            touch_timestamp=True,
-        )
-        await coll.update_one(query, update_payload)
-        await self.refresh()
-        await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
-        ModelBatchCache.prime(self.__class__, self._id, self)
+        set_values = {key: self.get(key) for key in dirty_fields}
+        if update_expressions is None:
+            update_payload = self._build_update_payload(
+                set_values=set_values,
+                extra_ops=None,
+                touch_timestamp=True,
+            )
+            await coll.update_one(query, update_payload)
+            await self.refresh()
+            await bump_collection_version_async(self.collection_name())
+            ModelBatchCache.clear(self.__class__)
+            ModelBatchCache.prime(self.__class__, self._id, self)
+        else:
+            # Observers may have changed the set of fields since update().
+            self._check_expression_fields(set_values)
+            expressions = update_expressions(deepcopy(set_values))
+            invalid = expressions.keys() - dirty_fields
+            if invalid:
+                raise ValueError(
+                    f"Update expressions require dirty, unprotected fields: {sorted(invalid)}"
+                )
+
+            # A separate refresh could read a later writer's changes before on_updated.
+            values = {key: {"$literal": value} for key, value in set_values.items()}
+            try:
+                data = await coll.find_one_and_update(
+                    query,
+                    [{"$set": {**values, **expressions, "updated_at": "$$NOW"}}],
+                    return_document=ReturnDocument.AFTER,
+                )
+                if data is None:
+                    raise ModelNotFoundException(type(self).__name__)
+                for key in self.model_fields():
+                    if key in data:
+                        super().__setattr__(key, data[key])
+                    else:
+                        # $$REMOVE restores the field's default on the model.
+                        self.__dict__.pop(key, None)
+                self.clean = {}
+                await bump_collection_version_async(self.collection_name())
+            finally:
+                # Responses can arrive out of order. An older result must not be primed.
+                ModelBatchCache.clear(type(self))
+
         await self._notify_observer('on_updated')
 
     async def _create(self) -> None:
@@ -493,10 +549,23 @@ class Model:
         await bump_collection_version_async(cls.collection_name())
         ModelBatchCache.clear(cls)
 
-    async def update(self, data: dict[str, Any]) -> Self:
+    async def update(
+        self, data: UpdateValues, *, update_expressions: Optional[UpdateExpressions] = None
+    ) -> Self:
+        """Save values, optionally computing selected dirty fields atomically in MongoDB.
+
+        The callback receives final dirty values after on_updating observers. It
+        returns MongoDB expressions for a subset of those fields. Other values
+        are written literally. No-op updates do not evaluate the callback.
+        """
+        if update_expressions is not None:
+            self._check_expression_fields(data)
         for key, value in data.items():
             self.set(key, value)
-        await self.save()
+        if update_expressions is None:
+            await self.save()
+        else:
+            await self.save(update_expressions=update_expressions)
         return self
 
     async def touch(self) -> Self:
