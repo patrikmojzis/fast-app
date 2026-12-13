@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, ClassVar, Optional
 
 import pytest
@@ -169,3 +170,14 @@ def test_subclass_search_relation_does_not_change_parent_or_siblings() -> None:
         "Customer",
         "Carrier",
     ]
+
+
+def test_search_keeps_accented_c_separate_from_g() -> None:
+    def matches(query: str, name: str) -> bool:
+        search = build_search_query_from_string(query, ["name"])
+        regex = search["$and"][0]["$or"][0]["name"]["$regex"]
+        return re.search(regex, name, re.IGNORECASE) is not None
+
+    assert matches("ca", "Ća")
+    assert matches("ga", "Ğa")
+    assert not matches("ga", "Ća")
