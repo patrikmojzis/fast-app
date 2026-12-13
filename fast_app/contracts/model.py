@@ -510,7 +510,9 @@ class Model:
         return self
 
     @classmethod
-    async def count(cls, query: dict[str, Any] = None, **kwargs) -> int:
+    async def count(cls, query: dict[str, Any] | None = None, **kwargs) -> int:
+        if query is None:
+            query = {}
         final_query = await cls.query_modifier(query, "count", cls.collection_name())
         return await cls.exec_count(final_query, **kwargs)
 

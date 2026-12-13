@@ -64,6 +64,7 @@ by_id = await User.find_by_id("66f2d3...")
 if maybe:
     await maybe.update({"name": "John Updated"})
 
+total = await User.count()
 count = await User.count({"active": True})
 ```
 
