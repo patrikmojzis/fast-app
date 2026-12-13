@@ -220,7 +220,7 @@ class SupervisorTUI(App):  # type: ignore[misc]
 
     async def action_inc_min(self) -> None:
         sup = self.supervisor
-        sup.min_workers = min(sup.min_workers + 1, max(sup.min_workers + 1, sup.max_workers))
+        sup.min_workers = min(sup.min_workers + 1, sup.max_workers)
         await self._update_view()
 
     async def action_dec_min(self) -> None:
