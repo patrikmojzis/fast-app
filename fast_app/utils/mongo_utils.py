@@ -79,13 +79,16 @@ async def maybe_start_change_stream_watcher(db) -> None:
                             "dropDatabase",
                             "rename",
                         ):
-                            try:
-                                namespace = change.get("ns") or {}
-                                collection = namespace.get("coll")
-                                if collection:
-                                    await bump_collection_version_async(collection)
-                            except Exception:
-                                pass
+                            fields = ("ns", "to") if operation_type == "rename" else ("ns",)
+                            previous = None
+                            for field in fields:
+                                try:
+                                    collection = (change.get(field) or {}).get("coll")
+                                    if collection and collection != previous:
+                                        previous = collection
+                                        await bump_collection_version_async(collection)
+                                except Exception:
+                                    pass
             except asyncio.CancelledError:
                 raise
             except OperationFailure as exc:
