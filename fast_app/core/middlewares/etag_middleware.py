@@ -14,7 +14,7 @@ class EtagMiddleware(Middleware):
         # Call the original function
         response = await next_handler(*args, **kwargs)
 
-        if response:
+        if isinstance(response, Response) and response.is_json:
             res_string = json.dumps(await response.get_json())
 
             # Generate the ETag
