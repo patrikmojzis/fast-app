@@ -1,61 +1,31 @@
-# FastApp Installation Guide
+# Installing FastApp
 
-## Development Installation
-
-From the `fast_app` directory:
+Use Python 3.12 or newer in a virtual environment. Run the following commands from your application directory.
 
 ```bash
-# Install in development mode
-pip install -e .
-
-# Or install with dependencies
-pip install -e . -r requirements.txt
+python -m pip install "git+https://github.com/patrikmojzis/fast-app"
+fast-app version
 ```
 
-## Production Installation
+For a new application, start in an empty directory and follow the [installation guide](docs/installation.md) to generate the project and create `.env`. Set `MONGO_URI` there for your local MongoDB instance.
+
+## Working on FastApp itself
+
+From the repository root, next to `pyproject.toml`, install the editable package with the development dependencies.
 
 ```bash
-# Install from source
-pip install git+https://github.com/salespanda/fast-app.git
-
-# Or if published to PyPI
-pip install fast-app
+python -m pip install -e ".[dev]"
+python -m pytest
 ```
 
-## Quick Test
+The integration tests use a local MongoDB instance. See the [contributing guide](.github/CONTRIBUTING.md) for the development workflow.
 
-```bash
-# Run the example
-python example.py
-
-# Or test import
-python -c "from fast_app import *; print('FastApp imported successfully!')"
-```
-
-## Usage in Your Project
+## Using FastApp in an application
 
 ```python
-# In your project's requirements.txt
-fast-app>=0.1.0
+import fast_app.boot  # Load the application configuration first.
 
-# In your Python code
-from fast_app.decorators import cached, retry
-from fast_app.models import Model
-from fast_app.exceptions import HttpException
-
-# Use the components...
+from fast_app import Model
 ```
 
-## Package Contents
-
-The FastApp package includes:
-
-- **Database**: MongoDB utilities (`mongo.py`)
-- **Decorators**: `@cached`, `@retry`, `@singleton`, `@deprecated`, `@etag`
-- **Exceptions**: `HttpException`, `DatabaseNotInitializedExceptionException`, `UnauthorizedException`
-- **HTTP**: `Resource` for REST APIs
-- **Models**: `Model` for data models
-- **Notifications**: Base classes for notification system
-- **Observers**: Observer pattern implementation
-- **Policies**: Authorization policy system
-- **Utils**: API utilities, caching, logging, queuing, ORM, mail, etc.
+See the [quick start](docs/quick_start.md), [models](docs/models.md) and [CLI reference](docs/cli.md) for examples.
