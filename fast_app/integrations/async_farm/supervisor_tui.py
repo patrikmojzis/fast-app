@@ -95,12 +95,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
             self._refresh_timer = self.set_interval(1.0, self._update_view)
 
     def _stop_refresh(self) -> None:
-        try:
-            if self._refresh_timer is not None:
-                self._refresh_timer.cancel()
-        except Exception:
-            pass
-        self._refresh_timer = None
+        if self._refresh_timer is not None:
+            self._refresh_timer.stop()
+            self._refresh_timer = None
 
     async def _update_view(self) -> None:
         sup = self.supervisor
@@ -117,14 +114,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
                 self._log_view.display = False
             if self._log_heading:
                 self._log_heading.display = False
-            # Queue depth/capacity
-            message_count = 0
-            try:
-                if sup.jobs_queue is not None:
-                    await sup.jobs_queue.declare(passive=True)
-                    message_count = int(getattr(sup.jobs_queue.declaration_result, "message_count", 0))
-            except Exception:
-                pass
+            # The supervisor already refreshes the queue depth on each scaling tick.
+            result = sup.jobs_queue.declaration_result if sup.jobs_queue is not None else None
+            message_count = getattr(result, "message_count", 0) or 0
 
             worker_count = len(sup.workers)
             pending = len(sup.pending_processes)
