@@ -203,11 +203,9 @@ class Model:
             else:
                 payload["$set"] = dict(set_values)
         if touch_timestamp:
-            payload.setdefault("$currentDate", {})
-            if isinstance(payload["$currentDate"], dict):
-                payload["$currentDate"]["updated_at"] = True
-            else:
-                payload["$currentDate"] = {"updated_at": True}
+            current_date = payload.get("$currentDate")
+            payload["$currentDate"] = dict(current_date) if isinstance(current_date, dict) else {}
+            payload["$currentDate"]["updated_at"] = True
         return payload
 
     async def _update(self) -> None:
