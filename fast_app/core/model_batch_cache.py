@@ -37,8 +37,9 @@ class _KeyedBatchLoader(Generic[TModel]):
     Concurrency model:
 
     ``_in_flight`` maps each pending/fetching key to a shared Future.
-    All callers for the same key — whether they arrive before dispatch,
-    during the fetch, or between batches — share that single Future.
+    Callers for the same key share that Future until the key is cleared.
+    Readers arriving after a clear wait for the old batch to finish,
+    then share a fresh lookup unless the key has been primed.
 
     ``_dirty`` tracks keys invalidated by ``prime()`` / ``clear_key()``
     / ``clear_all()`` while a fetch is in progress.  When
@@ -66,6 +67,11 @@ class _KeyedBatchLoader(Generic[TModel]):
 
     async def load(self, key: Any) -> Optional[TModel]:
         normalized = self._normalize_key(key)
+
+        # Wait for the invalidated fetch without inheriting its result, error
+        # or cancellation. A primed value (including None) is authoritative.
+        while normalized in self._dirty and normalized not in self._cache:
+            await asyncio.wait((self._in_flight[normalized],))
 
         if normalized in self._cache:
             return self._cache[normalized]
