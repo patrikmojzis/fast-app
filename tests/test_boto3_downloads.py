@@ -1,5 +1,6 @@
 import sys
 from io import BytesIO
+from threading import get_ident
 from types import SimpleNamespace
 
 import pytest
@@ -50,4 +51,28 @@ def test_closing_stream_releases_response_body(monkeypatch: pytest.MonkeyPatch) 
     assert next(stream) == b"con"
     stream.close()
 
+    assert body.closed
+
+
+@pytest.mark.asyncio
+async def test_get_offloads_request_and_body_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loop_thread = get_ident()
+
+    class Body(BytesIO):
+        def read(self, size: int | None = -1) -> bytes:
+            assert get_ident() != loop_thread
+            return super().read(size)
+
+    body = Body(b"contents")
+    disk = driver_with_body(monkeypatch, body)
+
+    def get_object(*, Bucket: str, Key: str) -> dict[str, BytesIO]:
+        assert get_ident() != loop_thread
+        assert (Bucket, Key) == ("test", "file.txt")
+        return {"Body": body}
+
+    monkeypatch.setattr(disk._client, "get_object", get_object)
+    assert await disk.get("/file.txt") == b"contents"
     assert body.closed

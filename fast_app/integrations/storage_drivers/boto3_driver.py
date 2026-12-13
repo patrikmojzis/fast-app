@@ -42,6 +42,9 @@ class Boto3Driver(StorageDriver):
             return False
 
     async def get(self, path: str) -> bytes:
+        return await asyncio.to_thread(self._get, path)
+
+    def _get(self, path: str) -> bytes:
         try:
             resp = self._client.get_object(Bucket=self.bucket, Key=self._key(path))
             with closing(resp["Body"]) as body:
