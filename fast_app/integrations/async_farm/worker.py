@@ -347,6 +347,8 @@ class AsyncFarmWorker:
 
     # ------------------------- helpers -------------------------
     def _append_completed_history(self, task: Task) -> None:
+        if TASK_HISTORY_MAX <= 0:
+            return
         try:
             entry = task.to_snapshot(include_logs=True, max_chars=4096)
             self.completed_tasks_history.append(entry)
