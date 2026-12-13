@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -73,3 +74,26 @@ async def test_terminate_worker_prunes_snapshots(monkeypatch: pytest.MonkeyPatch
     assert "worker-2" not in supervisor.tasks_snapshots
     assert supervisor.pending_processes == []
     assert supervisor.muted_heartbeats == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("minimum", [0, 1])
+async def test_shutdown_during_queue_poll_prevents_scaling(
+    monkeypatch: pytest.MonkeyPatch, minimum: int
+) -> None:
+    supervisor = AsyncFarmSupervisor(verbose=False)
+    supervisor.min_workers = minimum
+    supervisor.max_workers = 2
+    supervisor.scale_up_batch_size = 1
+    supervisor.scale_check_interval = 0
+    queue = Mock()
+    queue.declare = AsyncMock(side_effect=supervisor.request_shutdown)
+    queue.declaration_result.message_count = 3
+    supervisor.jobs_queue = queue
+    spawn = AsyncMock()
+    monkeypatch.setattr(supervisor, "spawn_worker", spawn)
+
+    await supervisor.scaling_loop()
+
+    queue.declare.assert_awaited_once()
+    spawn.assert_not_awaited()

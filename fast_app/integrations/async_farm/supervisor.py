@@ -335,18 +335,26 @@ class AsyncFarmSupervisor:
             self.print(f"🧑‍🌾🔫 Force killing {len(procs)} stubborn workers...")
             [p.kill() for p in procs if p.is_alive()]        
 
+    async def _poll_queue_depth(self, queue: aio_pika.RobustQueue) -> int | None:
+        await queue.declare()
+        # Shutdown can be requested while the broker responds.
+        if self.shutdown_requested:
+            return None
+        return int(getattr(queue.declaration_result, "message_count", 0))
+
     async def scaling_loop(self) -> None:
         assert self.jobs_queue is not None
         while not self.shutdown_requested:
-            # Queue depth (refresh declare)
             try:
-                await self.jobs_queue.declare()
-                message_count = int(getattr(self.jobs_queue.declaration_result, "message_count", 0))
+                message_count = await self._poll_queue_depth(self.jobs_queue)
             except Exception as e:
                 # Skip this tick on broker hiccup
                 self.print("❌ Skip this tick on broker hiccup", e)
                 await asyncio.sleep(self.scale_check_interval)
                 continue
+
+            if message_count is None:
+                return
 
             # Compute current capacity and reconcile min/max
             alive_count = len(self.get_alive_processes())
