@@ -32,21 +32,21 @@ class QueryBuilder(Generic[TModel]):
         """Execute the query and return results"""
         await self._apply_pending_coroutines()
         
-        return await self.model_class.find(self.query, **(await self.__build_kwargs()))
+        return await self.model_class.find(self.query.copy(), **(await self.__build_kwargs()))
 
     async def find_one(self) -> TModel | None:
         """Execute the query and return a single result"""
         # Apply any pending coroutines
         await self._apply_pending_coroutines()
         
-        return await self.model_class.find_one(self.query, **(await self.__build_kwargs()))
+        return await self.model_class.find_one(self.query.copy(), **(await self.__build_kwargs()))
         
     async def count(self) -> int:
         """Count matching documents"""
         # Apply any pending coroutines
         await self._apply_pending_coroutines()
         
-        return await self.model_class.count(self.query)
+        return await self.model_class.count(self.query.copy())
         
     def limit(self, value: int | None) -> Self:
         """Set limit"""

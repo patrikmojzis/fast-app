@@ -50,3 +50,26 @@ async def test_scoped_queries_preserve_the_model_type() -> None:
     assert [(row.name, row.active) for row in rows] == [("Pencil", True)]
     assert first is not None and first.name == "Pencil"
     assert total == 1
+
+
+@pytest.mark.asyncio
+async def test_query_modifiers_do_not_rewrite_a_reusable_scope() -> None:
+    class LabelledItem(Item):
+        @classmethod
+        async def query_modifier(
+            cls,
+            query: dict[str, Any],
+            function_name: str | None = None,
+            model_name: str | None = None,
+        ) -> dict[str, Any]:
+            query["name"] = query.pop("label")
+            return query
+
+    filters = {"label": "Pencil", "active": True}
+    query = LabelledItem.scope(filters)
+
+    assert [row.name for row in await query.find()] == ["Pencil"]
+    first = await query.find_one()
+    assert first is not None and first.name == "Pencil"
+    assert await query.count() == 1
+    assert filters == query.query == {"label": "Pencil", "active": True}
