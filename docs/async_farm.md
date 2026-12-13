@@ -96,7 +96,7 @@ Jobs are pickled, optionally compressed, and durable. Consumers must stay compat
 
 - **Monitoring** — Run `fast-app work --tui` to launch the textual dashboard (`SupervisorTUI`). It displays live worker status, task logs, and lets you request snapshots.
 - **Logging** — `--verbose` keeps supervisor prints enabled. In production, rely on structured logging forwarded from workers.
-- **Graceful deploys** — set `WORKER_SHUTDOWN_GRACE_S` to cover your longest soft timeout. Rolling restarts ensure no job is dropped mid-flight.
+- **Graceful deploys** — set `WORKER_SHUTDOWN_GRACE_S` to cover your longest soft timeout. When draining active jobs, the worker uses the longest of their soft timeouts. Each job without a soft timeout contributes the configured shutdown grace period.
 - **Backpressure** — tune `PREFETCH_PER_WORKER` to balance throughput vs fairness. High values increase parallelism but can starve slow tasks.
 - **Isolation** — each worker process bootstraps FastApp (`fast_app.boot`) before executing tasks, so application singletons and bindings are fresh per process.
 - **Failure recovery** — periodic heartbeats and supervisor watchdogs terminate zombie workers. RabbitMQ redelivers unacked messages when a worker shuts down.
