@@ -7,7 +7,7 @@ if TYPE_CHECKING:  # pragma: no cover - template typing aid
     from app.models.model import Model
 
 
-class NewClassFactory(Factory['Model']):
+class NewClass(Factory['Model']):
 
     # Define default attributes here
     # example_field = Faker("name")
