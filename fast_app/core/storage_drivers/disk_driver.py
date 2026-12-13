@@ -102,26 +102,20 @@ class DiskDriver(StorageDriver):
         return datetime.fromtimestamp(fp.stat().st_mtime)
 
     async def files(self, directory: str = "", recursive: bool = False) -> List[str]:
-        dir_path = self._full(self._secure(directory))
-        if not dir_path.exists():
-            return []
-        pattern = "**/*" if recursive else "*"
-        files: List[str] = []
-        for item in dir_path.glob(pattern):
-            if item.is_file():
-                files.append(str(item.relative_to(self.root)))
-        return sorted(files)
+        return await asyncio.to_thread(self._list, directory, recursive, directories=False)
 
     async def directories(self, directory: str = "", recursive: bool = False) -> List[str]:
+        return await asyncio.to_thread(self._list, directory, recursive, directories=True)
+
+    def _list(self, directory: str, recursive: bool, *, directories: bool) -> List[str]:
         dir_path = self._full(self._secure(directory))
         if not dir_path.exists():
             return []
         pattern = "**/*" if recursive else "*"
-        dirs: List[str] = []
-        for item in dir_path.glob(pattern):
-            if item.is_dir():
-                dirs.append(str(item.relative_to(self.root)))
-        return sorted(dirs)
+        matches = Path.is_dir if directories else Path.is_file
+        return sorted(
+            str(item.relative_to(self.root)) for item in dir_path.glob(pattern) if matches(item)
+        )
 
     async def make_directory(self, path: str) -> bool:
         try:
