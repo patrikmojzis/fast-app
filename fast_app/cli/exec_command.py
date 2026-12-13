@@ -9,7 +9,7 @@ from pathlib import Path
 from types import ModuleType
 
 from fast_app import Command
-from fast_app.cli.command_base import CommandBase
+from fast_app.cli.command_base import CommandBase, _ensure_project_path_on_syspath
 from fast_app.utils.file_utils import resolve_cli_path
 
 
@@ -160,13 +160,6 @@ def _register_command(command: Command, results: dict[str, Command]) -> None:
     if command.name in results:
         raise ValueError(f"Duplicate app command: {command.name}")
     results[command.name] = command
-
-
-def _ensure_project_path_on_syspath(project_path: Path) -> None:
-    project_str = str(project_path)
-    if project_str not in sys.path:
-        sys.path.insert(0, project_str)
-        importlib.invalidate_caches()
 
 
 def _resolve_app_cli_location(path_override: str | None) -> tuple[Path, str]:
