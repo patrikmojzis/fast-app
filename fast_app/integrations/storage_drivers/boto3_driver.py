@@ -58,7 +58,7 @@ class Boto3Driver(StorageDriver):
 
     async def put(self, path: str, content: Union[str, bytes, IO], extra_args: Optional[Dict[str, Any]] = None) -> str:
         key = self._key(path)
-        extra_args: Dict[str, Any] = extra_args or {}
+        extra_args = dict(extra_args or {})
         content_type = get_mime_type(path)
         if content_type:
             extra_args["ContentType"] = content_type
