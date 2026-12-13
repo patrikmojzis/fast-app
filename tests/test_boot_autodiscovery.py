@@ -62,6 +62,12 @@ async def test_boot_autodiscovery(tmp_path, monkeypatch):
 
         await dispatch_now(ep.BootEvent())
         assert ep.BootListener.called
+
+        Application().reset()
+        boot()
+        another = User(name="B")
+        assert sum(isinstance(o, UserObserver) for o in another.observers) == 1
+        assert another.observers[0] is not instance.observers[0]
     finally:
         sys.path.pop(0)
         for mod in list(sys.modules):

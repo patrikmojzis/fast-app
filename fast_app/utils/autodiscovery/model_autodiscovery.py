@@ -70,7 +70,14 @@ def autodiscover_models() -> None:
                             inspect.isclass(target_cls := getattr(target_module, target_class_name)) and
                             issubclass(target_cls, base_class)):
 
+                            # Rebooting can rediscover the same model without reimporting it.
+                            if base_class is Observer:
+                                if vars(model_cls).get("_autodiscovered_observer") is target_cls:
+                                    continue
+
                             decorator(target_cls)(model_cls)
+                            if base_class is Observer:
+                                setattr(model_cls, "_autodiscovered_observer", target_cls)
                             logging.debug(f"✅ Auto-registered {target_class_name} for {class_name}")
                             
                     except ImportError:
