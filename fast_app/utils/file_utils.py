@@ -434,7 +434,17 @@ def copy_with_substitution(src: Path, dst: Path, substitutions: dict[str, str]) 
         shutil.copy2(src, dst)
 
 
-def copy_tree(src: Path, dst: Path, substitutions: dict[str, str] | None = None) -> None:
+def is_python_bytecode(path: Path) -> bool:
+    return "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}
+
+
+def copy_tree(
+    src: Path,
+    dst: Path,
+    substitutions: dict[str, str] | None = None,
+    *,
+    skip_bytecode: bool = False,
+) -> None:
     """Recursively copy directory tree with optional substitutions."""
     if not src.exists():
         return
@@ -444,6 +454,8 @@ def copy_tree(src: Path, dst: Path, substitutions: dict[str, str] | None = None)
     for item in src.rglob('*'):
         if item.is_file():
             rel_path = item.relative_to(src)
+            if skip_bytecode and is_python_bytecode(rel_path):
+                continue
             dest_file = dst / rel_path
             dest_file.parent.mkdir(parents=True, exist_ok=True)
             copy_with_substitution(item, dest_file, substitutions)
