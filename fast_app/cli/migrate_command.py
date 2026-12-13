@@ -14,7 +14,7 @@ from typing import Callable, Optional, Any
 from fast_app.contracts.migration import Migration
 from fast_app.utils.file_utils import resolve_cli_path
 from fast_app.utils.serialisation import pascal_case_to_snake_case
-from .command_base import CommandBase
+from .command_base import CommandBase, _ensure_project_path_on_syspath
 
 
 class MigrateCommand(CommandBase):
@@ -46,6 +46,7 @@ class MigrateCommand(CommandBase):
             print(f"❌ Migration not found: {migration_path}")
             return
 
+        _ensure_project_path_on_syspath(Path.cwd())
         module = self._load_module(migration_path)
         if module is None:
             print("❌ Failed to load migration module")

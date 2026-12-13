@@ -1,7 +1,17 @@
 """Base command for built-in FastApp CLI operations (synchronous)."""
 
 import argparse
+import importlib
+import sys
 from abc import ABC, abstractmethod
+from pathlib import Path
+
+
+def _ensure_project_path_on_syspath(project_path: Path) -> None:
+    project_str = str(project_path)
+    if project_str not in sys.path:
+        sys.path.insert(0, project_str)
+        importlib.invalidate_caches()
 
 
 class CommandBase(ABC):

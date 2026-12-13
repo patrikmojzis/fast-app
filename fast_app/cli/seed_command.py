@@ -14,7 +14,7 @@ from typing import Callable, Optional, Any
 from fast_app.contracts.seeder import Seeder
 from fast_app.utils.file_utils import resolve_cli_path
 from fast_app.utils.serialisation import pascal_case_to_snake_case
-from .command_base import CommandBase
+from .command_base import CommandBase, _ensure_project_path_on_syspath
 
 
 class SeedCommand(CommandBase):
@@ -46,6 +46,7 @@ class SeedCommand(CommandBase):
             print(f"❌ Seeder not found: {seeder_path}")
             return
 
+        _ensure_project_path_on_syspath(Path.cwd())
         module = self._load_module(seeder_path)
         if module is None:
             print("❌ Failed to load seeder module")
