@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import pickle
 from typing import Any, Callable
@@ -31,10 +32,18 @@ async def _create_channel() -> aio_pika.abc.AbstractRobustChannel:
     connection_pool, _ = await _ensure_pools()
     async with connection_pool.acquire() as connection:
         channel = await connection.channel()
-        queue_name = os.getenv("ASYNC_FARM_JOBS_QUEUE", "async_farm.jobs")
-        await channel.declare_queue(queue_name, durable=True)
-        setattr(channel, "_fast_app_queue_name", queue_name)
-        return channel
+        try:
+            queue_name = os.getenv("ASYNC_FARM_JOBS_QUEUE", "async_farm.jobs")
+            await channel.declare_queue(queue_name, durable=True)
+            setattr(channel, "_fast_app_queue_name", queue_name)
+            return channel
+        except (Exception, asyncio.CancelledError):
+            # The pool only owns channels that were successfully initialized.
+            try:
+                await channel.close()
+            except Exception:
+                logging.exception("Failed to close uninitialized publisher channel")
+            raise
 
 
 async def _close_publisher_pools() -> None:
