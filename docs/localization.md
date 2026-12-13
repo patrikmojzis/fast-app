@@ -54,7 +54,7 @@ subject = t("subject")
   __("Welcome aboard")  # "Vitajte na palube" in `sk`, "Welcome aboard" if missing
   ```
 
-- If the active locale and fallback locale both miss the translation, `__()` returns the original key unless I pass `default=...`.
+- If the active locale and fallback locale both miss the translation, `__()` returns the original key unless I pass `default=...`. For example, `__("missing", default="")` returns an empty string.
 - Limitation: keys containing dots are treated as nested paths. That means `"messages.welcome"` resolves `{"messages": {"welcome": "..."}}`, not a literal key named `"messages.welcome"`.
 
 ### Handle plurals

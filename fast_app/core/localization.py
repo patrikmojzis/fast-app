@@ -90,7 +90,7 @@ def __(key: str, parameters: Optional[Dict[str, Any]] = None,
     
     # Final fallback to default or key itself
     if translation is None:
-        translation = default or key
+        translation = key if default is None else default
     
     # Apply parameters if provided - fail gracefully
     if parameters and isinstance(translation, str):
