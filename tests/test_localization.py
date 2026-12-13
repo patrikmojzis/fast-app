@@ -30,6 +30,8 @@ def test_localization(tmp_path):
     set_locale("fr")
     assert __("greeting", {"name": "Ana"}) == "Hello Ana"
     assert __("missing", default="fallback") == "fallback"
+    assert __("missing", default="") == ""
+    assert __("missing") == "missing"
 
 
 def test_use_locale_restores_previous_locale(tmp_path):
@@ -81,6 +83,7 @@ def test_translator_binds_prefix_and_locale(tmp_path):
 
     assert translate("subject") == "Priloha objednavky nahrana"
     assert translate("missing") == "notifications.order_attachment_uploaded.missing"
+    assert translate("missing", default="") == ""
 
 
 def test_translator_uses_current_locale_context_by_default(tmp_path):
