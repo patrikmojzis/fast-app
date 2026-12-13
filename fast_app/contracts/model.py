@@ -1,4 +1,5 @@
 # app/models/model.py
+import builtins
 from collections.abc import Callable
 from copy import deepcopy
 from datetime import datetime
@@ -97,13 +98,13 @@ class Model:
 
     @classmethod
     @cached_db_retrieval()
-    async def exec_find(cls, *args, **kwargs) -> list[dict]:
+    async def exec_find(cls, *args, **kwargs) -> list[builtins.dict]:
         cursor = (await cls.collection_cls()).find(*args, **kwargs)
         return [d async for d in cursor]
 
     @classmethod
     @cached_db_retrieval()
-    async def exec_find_one(cls, *args, **kwargs) -> Optional[dict[str, Any]]:
+    async def exec_find_one(cls, *args, **kwargs) -> Optional[builtins.dict[str, Any]]:
         return await (await cls.collection_cls()).find_one(*args, **kwargs)
 
     @classmethod
@@ -127,7 +128,7 @@ class Model:
         return self
 
     @classmethod
-    def model_fields(cls) -> dict[str, Any]:
+    def model_fields(cls) -> builtins.dict[str, Any]:
         if cls._cached_model_fields is not None:
             return cls._cached_model_fields
 
@@ -203,10 +204,10 @@ class Model:
 
     @staticmethod
     def _build_update_payload(
-        set_values: Optional[dict[str, Any]] = None,
-        extra_ops: Optional[dict[str, Any]] = None,
+        set_values: Optional[builtins.dict[str, Any]] = None,
+        extra_ops: Optional[builtins.dict[str, Any]] = None,
         touch_timestamp: bool = True,
-    ) -> dict[str, Any]:
+    ) -> builtins.dict[str, Any]:
         payload: dict[str, Any] = {}
         if extra_ops:
             payload.update({k: v for k, v in extra_ops.items() if k != "$set"})
@@ -308,7 +309,7 @@ class Model:
         await self._notify_observer('on_created')
 
     @classmethod
-    async def create(cls: type[T], data: dict[str, Any]) -> T:
+    async def create(cls: type[T], data: builtins.dict[str, Any]) -> T:
         instance = cls(**data)
         await instance.save()
         return instance
@@ -333,12 +334,12 @@ class Model:
     @classmethod
     async def search(
         cls: type[T],
-        query: str | dict[str, Any] | ObjectId | int,
+        query: str | builtins.dict[str, Any] | ObjectId | int,
         limit: int = 10,
         skip: int = 0,
         sort: Optional[list[tuple[str, int]]] = None,
-        base_filter: Optional[dict[str, Any]] = None,
-    ) -> dict[str, Any]:
+        base_filter: Optional[builtins.dict[str, Any]] = None,
+    ) -> builtins.dict[str, Any]:
         """
         Search for records in the current collection and related collections.
         """
@@ -476,19 +477,21 @@ class Model:
         return await ModelBatchCache.load(cls, object_id)
 
     @classmethod
-    async def find(cls: type[T], query: dict[str, Any], **kwargs) -> list[T]:
+    async def find(cls: type[T], query: builtins.dict[str, Any], **kwargs) -> list[T]:
         final_query = await cls.query_modifier(query, "find", cls.collection_name())
         results = await cls.exec_find(final_query, **kwargs)
         return [cls(**data) for data in results]
 
     @classmethod
-    async def find_one(cls: type[T], query: dict[str, Any], **kwargs) -> Optional[T]:
+    async def find_one(
+        cls: type[T], query: builtins.dict[str, Any], **kwargs
+    ) -> Optional[T]:
         final_query = await cls.query_modifier(query, "find_one", cls.collection_name())
         data = await cls.exec_find_one(final_query, **kwargs)
         return cls(**data) if data else None
 
     @classmethod
-    async def find_or_fail(cls: type[T], query: dict[str, Any], **kwargs) -> T:
+    async def find_or_fail(cls: type[T], query: builtins.dict[str, Any], **kwargs) -> T:
         instance = await cls.find_one(query, **kwargs)
         if not instance:
             raise ModelNotFoundException(cls.__name__)
@@ -503,7 +506,7 @@ class Model:
         return instance
 
     @classmethod
-    async def exists(cls, query: dict[str, Any]) -> bool:
+    async def exists(cls, query: builtins.dict[str, Any]) -> bool:
         final_query = await cls.query_modifier(query, "count", cls.collection_name())
         return await cls.exec_count(final_query) > 0
 
@@ -512,7 +515,11 @@ class Model:
         return await cls.find_one({}, **kwargs)
 
     @classmethod
-    async def first_or_create(cls: type[T], query: dict[str, Any], data: Optional[dict[str, Any]] = None) -> T:
+    async def first_or_create(
+        cls: type[T],
+        query: builtins.dict[str, Any],
+        data: Optional[builtins.dict[str, Any]] = None,
+    ) -> T:
         if data is None:
             data = {}
             
@@ -522,7 +529,7 @@ class Model:
         return await cls.create({**query, **data})
 
     @classmethod
-    async def delete_many(cls, query: dict[str, Any], **kwargs) -> None:
+    async def delete_many(cls, query: builtins.dict[str, Any], **kwargs) -> None:
         coll = await cls.collection_cls()
         final_query = await cls.query_modifier(query, "delete_many", cls.collection_name())
         await coll.delete_many(final_query, **kwargs)
@@ -539,7 +546,9 @@ class Model:
         await self._notify_observer('on_deleted')
 
     @classmethod
-    async def update_many(cls, query: dict[str, Any], data: dict[str, Any], **kwargs) -> None:
+    async def update_many(
+        cls, query: builtins.dict[str, Any], data: builtins.dict[str, Any], **kwargs
+    ) -> None:
         coll = await cls.collection_cls()
         final_query = await cls.query_modifier(query, "update_many", cls.collection_name())
         update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
@@ -577,19 +586,21 @@ class Model:
         return self
 
     @classmethod
-    async def count(cls, query: dict[str, Any] | None = None, **kwargs) -> int:
+    async def count(cls, query: builtins.dict[str, Any] | None = None, **kwargs) -> int:
         if query is None:
             query = {}
         final_query = await cls.query_modifier(query, "count", cls.collection_name())
         return await cls.exec_count(final_query, **kwargs)
 
     @classmethod
-    async def aggregate(cls, pipeline: list[dict[str, Any]], **kwargs) -> list[dict[str, Any]]:
+    async def aggregate(
+        cls, pipeline: list[builtins.dict[str, Any]], **kwargs
+    ) -> list[builtins.dict[str, Any]]:
         cursor: AsyncIOMotorCommandCursor = (await cls.collection_cls()).aggregate(pipeline, **kwargs)
         return await cursor.to_list(length=None)
 
     @classmethod
-    async def insert_many(cls, data: list[dict[str, Any]]) -> None:
+    async def insert_many(cls, data: list[builtins.dict[str, Any]]) -> None:
         base_meta = await cls.query_modifier({'created_at': now(), 'updated_at': now()}, "insert_many", cls.collection_name())
         for d in data:
             d.update(base_meta)
@@ -599,7 +610,9 @@ class Model:
         ModelBatchCache.clear(cls)
 
     @classmethod
-    async def update_or_create(cls: type[T], query: dict[str, Any], data: dict[str, Any]) -> T:
+    async def update_or_create(
+        cls: type[T], query: builtins.dict[str, Any], data: builtins.dict[str, Any]
+    ) -> T:
         instance = await cls.find_one(query)
         if instance:
             await instance.update(data)
@@ -664,7 +677,9 @@ class Model:
         return data
 
     @classmethod
-    async def query_modifier(cls, query: dict, function_name: str = None, model_name: str = None) -> dict:
+    async def query_modifier(
+        cls, query: builtins.dict, function_name: str = None, model_name: str = None
+    ) -> builtins.dict:
         return query
     
     @classmethod
