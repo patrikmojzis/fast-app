@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import get_type_hints
 
 import pytest
 from bson import ObjectId
@@ -21,6 +22,10 @@ class ReadOnlyPropertyModel(Model):
     @property
     def refresh_token(self) -> str:
         return "issued-token"
+
+
+def test_dirty_fields_return_annotation() -> None:
+    assert get_type_hints(Model.dirty_fields)["return"] == set[str]
 
 
 def test_touch_and_restore_marks_field_pure_but_touched():
