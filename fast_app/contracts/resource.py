@@ -68,7 +68,7 @@ class Resource(ABC):
           - awaitables (coroutines/futures/tasks)
           - nested Resource instances
           - dicts/lists containing either of the above
-        All collections resolve in parallel via asyncio.gather().
+        Nested resources and awaitables resolve in parallel via asyncio.gather().
         """
         # 1) awaitables first
         if inspect.isawaitable(value):
@@ -78,17 +78,27 @@ class Resource(ABC):
         if isinstance(value, Resource):
             return await value.dump()
 
-        # 3) lists
-        if isinstance(value, list):
-            return await asyncio.gather(*(self._resolve(v) for v in value))
+        # Snapshot the container before resolving its nested values concurrently.
+        if isinstance(value, (list, dict)):
+            result = list(value) if isinstance(value, list) else dict(value.items())
+            items = enumerate(result) if isinstance(result, list) else result.items()
+            # A custom resolver may also transform scalar values.
+            custom = type(self)._resolve is not Resource._resolve
+            pending = [
+                key
+                for key, item in items
+                if custom
+                or inspect.isawaitable(item)
+                or isinstance(item, (list, dict, Resource))
+            ]
+            if pending:
+                resolved = await asyncio.gather(
+                    *(self._resolve(result[key]) for key in pending)
+                )
+                for key, item in zip(pending, resolved):
+                    result[key] = item
+            return result
 
-        # 4) dicts (preserve key order)
-        if isinstance(value, dict):
-            items = list(value.items())
-            resolved_vals = await asyncio.gather(*(self._resolve(v) for _, v in items))
-            return {k: rv for (k, _), rv in zip(items, resolved_vals)}
-
-        # 5) primitives/objects pass through
         return value
 
     @abstractmethod
