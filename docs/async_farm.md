@@ -119,5 +119,7 @@ ASYNC_FARM_WORKER_EXCHANGE=async_farm.worker
 TASK_HISTORY_MAX=300
 ```
 
+`TASK_HISTORY_MAX` limits completed task snapshots per worker. Set it to `0` to keep only active tasks in the snapshot view.
+
 Values may be overridden per deployment. The CLI reads them at process start, so restart the supervisor after changing config.
 
