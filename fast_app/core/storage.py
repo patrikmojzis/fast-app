@@ -56,8 +56,7 @@ class Storage:
         assert cls._disks_config is not None
         disk_name = name or (cls._default_disk or "local")
 
-        # Ensure built-in drivers are available if nothing registered yet
-        if not cls._driver_registry:
+        if "disk" not in cls._driver_registry:
             cls.register_driver("disk", DiskDriver)
 
         if disk_name in cls._driver_instances:
