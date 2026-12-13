@@ -30,7 +30,7 @@ class InitCommand(CommandBase):
             print(f"❌ Template not found: {source}")
             return
         
-        copy_tree(source, destination)
+        copy_tree(source, destination, skip_bytecode=True)
         
         print(f"✅ Project created in {destination}")
         self._show_next_steps()

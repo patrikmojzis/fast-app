@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from fast_app.utils.file_utils import copy_tree
+from fast_app.utils.file_utils import copy_tree, is_python_bytecode
 from .command_base import CommandBase
 
 
@@ -43,11 +43,14 @@ class PublishCommand(CommandBase):
             return
         
         destination = Path.cwd()
-        copy_tree(package_path, destination)
+        copy_tree(package_path, destination, skip_bytecode=True)
         print(f"✅ Published '{args.package}' to current project")
 
         # List all published files and their destinations for clarity
-        published_files = [p for p in package_path.rglob('*') if p.is_file()]
+        published_files = [
+            p for p in package_path.rglob("*")
+            if p.is_file() and not is_python_bytecode(p.relative_to(package_path))
+        ]
         if published_files:
             print("Files published:")
             for src_file in published_files:
