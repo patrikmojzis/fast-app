@@ -156,3 +156,30 @@ async def test_job_timeouts_stay_out_of_callable_kwargs(
         assert task.kwargs == {"x": 41}
     finally:
         await publisher._close_publisher_pools()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [RuntimeError, asyncio.CancelledError])
+async def test_channel_is_closed_if_queue_declaration_fails(
+    monkeypatch: pytest.MonkeyPatch, failure: type[BaseException]
+) -> None:
+    await publisher._close_publisher_pools()
+    connection = DummyConnection(DummyExchange())
+
+    async def connect(*args: Any, **kwargs: Any) -> DummyConnection:
+        return connection
+
+    async def fail_declaration(
+        self: DummyChannel, name: str, durable: bool = False
+    ) -> None:
+        raise failure("declaration failed")
+
+    monkeypatch.setattr(publisher.aio_pika, "connect_robust", connect)
+    monkeypatch.setattr(DummyChannel, "declare_queue", fail_declaration)
+    try:
+        with pytest.raises(failure, match="declaration failed"):
+            await publisher._create_channel()
+        assert connection.channels[0].close_calls == 1
+        assert connection.close_calls == 0
+    finally:
+        await publisher._close_publisher_pools()
