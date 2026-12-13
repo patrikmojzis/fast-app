@@ -13,7 +13,11 @@ import aio_pika
 from aio_pika import ExchangeType
 
 import fast_app.boot  # noqa: F401
-from fast_app.utils.async_farm_utils import await_processes_death, decode_message
+from fast_app.utils.async_farm_utils import (
+    await_processes_death,
+    close_after_setup_failure,
+    decode_message,
+)
 
 
 class WorkerState(TypedDict):
@@ -92,17 +96,20 @@ class AsyncFarmSupervisor:
                    "-----------------------------------------")
 
         self.connection = await aio_pika.connect_robust(RABBITMQ_URL)
-        
-        await self.setup_connections()
-
-        # Signals
-        loop = asyncio.get_running_loop()
         try:
-            loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
-            loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
-        except NotImplementedError:
-            # Signals may be unavailable (e.g., on Windows or non-main thread)
-            pass
+            await self.setup_connections()
+
+            # Signals
+            loop = asyncio.get_running_loop()
+            try:
+                loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
+                loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
+            except NotImplementedError:
+                # Signals may be unavailable (e.g., on Windows or non-main thread)
+                pass
+        except (Exception, asyncio.CancelledError):
+            await close_after_setup_failure(self.channel, self.connection)
+            raise
 
         try:
             # Spawn baseline workers

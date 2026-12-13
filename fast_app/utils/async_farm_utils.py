@@ -5,6 +5,7 @@ from typing import Optional
 import json
 import logging
 from aio_pika import IncomingMessage
+from aio_pika.abc import AbstractChannel, AbstractConnection
 from dataclasses import dataclass
 
 class AckGuard:
@@ -18,6 +19,18 @@ class AckGuard:
 
         await self.message.ack()
         self.acked = True
+
+
+async def close_after_setup_failure(
+    *resources: AbstractChannel | AbstractConnection | None,
+) -> None:
+    """Release partially initialized resources without masking the setup failure."""
+    for resource in resources:
+        if resource is not None:
+            try:
+                await resource.close()
+            except Exception:
+                logging.exception("Failed to close an Async Farm resource after setup")
 
 
 async def await_processes_death(processes: list[Process], grace_s: int = 2) -> None:
