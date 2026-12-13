@@ -41,6 +41,7 @@ class UniqueValidatorRule(ValidatorRule):
         self.route_param = route_param
         self.current_id_resolver = current_id_resolver
         self._resolved_model: Optional[type["ModelBase"]] = None
+        self._resolved_field: str | None = None
 
     def _display_name(self, loc: Sequence[str]) -> str:
         if loc:
@@ -54,10 +55,9 @@ class UniqueValidatorRule(ValidatorRule):
         return pascal_case_to_snake_case(self.model.__name__)
 
     def _resolve_model_class(self, loc: Sequence[str]) -> type["ModelBase"]:
-        if self._resolved_model is not None:
-            return self._resolved_model
-
         if self.model is not None:
+            if self._resolved_model is not None:
+                return self._resolved_model
             if isinstance(self.model, type):
                 try:
                     from fast_app.contracts.model import Model as ModelBase  # local import
@@ -82,7 +82,9 @@ class UniqueValidatorRule(ValidatorRule):
                 "Pass model=... or field=... to infer it."
             )
 
-        self._resolved_model = resolve_model_from_field(field_name)
+        if self._resolved_model is None or self._resolved_field != field_name:
+            self._resolved_model = resolve_model_from_field(field_name)
+            self._resolved_field = field_name
         return self._resolved_model
 
     def _resolve_db_key(self, loc: Sequence[str]) -> str:
