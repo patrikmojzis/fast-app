@@ -670,3 +670,56 @@ async def test_cancelled_fetch_releases_waiters_and_allows_retry() -> None:
         for oid in (first, second):
             parent = await InterruptedParent.find_by_id(oid)
             assert parent is not None and parent.id == oid
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first_outcome", ["stale", "error", "cancelled"])
+async def test_read_after_clear_skips_invalidated_fetch(first_outcome: str) -> None:
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    names = ["old", "new"]
+    calls: list[dict[str, Any]] = []
+
+    class PausedParent(Model):
+        name: str
+
+        @classmethod
+        async def find(cls, query: dict[str, Any], **kwargs: Any) -> list[PausedParent]:
+            calls.append(query)
+            row = cls(_id=oid, name=names.pop(0))
+            if not started.is_set():
+                started.set()
+                await release.wait()
+                if first_outcome == "error":
+                    raise RuntimeError("old query failed")
+                if first_outcome == "cancelled":
+                    raise asyncio.CancelledError
+            return [row]
+
+    oid = ObjectId()
+    ModelBatchCache.ensure_active()
+
+    async with asyncio.timeout(1):
+        first = asyncio.create_task(PausedParent.find_by_id(oid))
+        await started.wait()
+        ModelBatchCache.clear(PausedParent, oid)
+
+        # Start both readers before letting the original fetch finish.
+        second = asyncio.create_task(PausedParent.find_by_id(oid))
+        third = asyncio.create_task(PausedParent.find_by_id(oid))
+        release.set()
+        old, fresh, repeated = await asyncio.gather(
+            first, second, third, return_exceptions=True
+        )
+
+    if first_outcome == "stale":
+        assert isinstance(old, PausedParent) and old.name == "old"
+    elif first_outcome == "error":
+        assert isinstance(old, RuntimeError)
+    else:
+        assert isinstance(old, asyncio.CancelledError)
+    assert isinstance(fresh, PausedParent) and fresh.name == "new"
+    assert repeated is fresh
+    assert await PausedParent.find_by_id(oid) is fresh
+    assert calls == [{"_id": {"$in": [oid]}}] * 2
