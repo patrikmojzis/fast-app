@@ -164,3 +164,43 @@ await User.update_many({"active": False}, {"$set": {"active": True}})
 ```
 
 Use `touch()` to bump the `updated_at` timestamp without modifying other fields.
+
+### Atomic update expressions
+
+To change a value relative to what's **currently in MongoDB**, pass
+`update_expressions` to `update()` or `save()` on an existing model (MongoDB 4.2+).
+For example, two readers of a post with 10 views can each add one and reach 12.
+
+```python
+previous = post.views
+
+def add_views(dirty):
+    if "views" not in dirty:
+        return {}
+    return {"views": {"$add": ["$views", dirty["views"] - previous]}}
+
+await post.update({"views": previous + 1}, update_expressions=add_views)
+```
+
+- `on_updating` sees the local proposal and can change or revert it. If nothing
+  remains dirty, FastApp skips the callback, write and `on_updated`.
+- Keep the callback synchronous and free of side effects. It receives a deep
+  copy of the final dirty values.
+  Return [MongoDB expressions](https://www.mongodb.com/docs/manual/tutorial/update-documents-with-aggregation-pipeline/)
+  for any subset of those fields. Each expression should produce the proposed
+  value when applied to the original document. Use trusted expressions and wrap
+  dynamic values inside them in `$literal`.
+- Use fillable model fields only. The ID and timestamps stay reserved.
+  FastApp writes remaining dirty values literally, sets `updated_at` on the
+  server and applies `query_modifier`.
+  If no document matches, it raises `ModelNotFoundException`.
+- The write returns its own result, even if another writer finishes first.
+  FastApp clears dirty tracking and invalidates caches before calling `on_updated`.
+  Use separate model instances for concurrent edits. The request cache can
+  return the same instance for repeated `find_by_id()` calls.
+
+Only the single-document write is atomic. Observers and cache invalidation run
+outside it, so a later error can occur after the write has succeeded.
+Expression updates use the returned document directly and skip `refresh()`.
+Overrides of `update()`, `save()` or `_update()` must forward the keyword to opt in.
+Ordinary updates and `update_many()` keep their existing behavior.
