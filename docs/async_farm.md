@@ -8,7 +8,7 @@ Async farm is a RabbitMQ-backed worker pool with three core components:
 
 - **Supervisor** (`fast_app.integrations.async_farm.supervisor.AsyncFarmSupervisor`) — manages queue connections, spawns worker processes, and scales the pool.
 - **Worker** (`fast_app.integrations.async_farm.worker.AsyncFarmWorker`) — consumes jobs from `async_farm.jobs`, executes callables, and streams status back.
-- **Publisher API** (`fast_app.integrations.async_farm.publisher.AsyncFarmPublisher`) — enqueues jobs by serialising the target callable plus arguments.
+- **Publisher** (`fast_app.integrations.async_farm.publisher.enqueue_callable`) — publishes the callable’s import path, arguments and context to RabbitMQ.
 
 Internally, job messages carry the dotted import path of the callable (`func_path`), positional/keyword arguments, optional request context, and soft/hard timeout headers. The worker dynamically imports the callable, restores context, and executes it (async or sync via `asyncio.to_thread`). stdout/stderr/log output is captured and sent back to the supervisor.
 
@@ -76,19 +76,22 @@ Workers track the last heartbeat from the supervisor. If it stalls longer than `
 
 ## Publishing Jobs
 
-Use `AsyncFarmPublisher` (or the convenience helpers in your application) to enqueue work:
+Set `QUEUE_DRIVER=async_farm` in the publishing application. From an async handler, pass an importable function to [`queue`](queue.md). The worker must be able to import the same function.
 
 ```python
-publisher = AsyncFarmPublisher()
-await publisher.publish(
-    func_path="app.jobs.send_welcome_email",
-    args=(user_id,),
-    kwargs={"urgent": True},
-    context_snapshot=context.snapshot(),
-    soft_timeout_s=10,
-    hard_timeout_s=60,
+from fast_app import queue
+from app.jobs import send_welcome_email
+
+await queue(
+    send_welcome_email,
+    user_id,
+    urgent=True,
+    __soft_timeout_s=10,
+    __hard_timeout_s=60,
 )
 ```
+
+The publisher captures the current context automatically. The two timeout options become message headers, so the worker calls `send_welcome_email(user_id, urgent=True)`.
 
 Jobs are pickled, optionally compressed, and durable. Consumers must stay compatible with the message schema; deploy new workers before enqueuing messages that rely on new code paths.
 
