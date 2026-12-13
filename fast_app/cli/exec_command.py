@@ -152,9 +152,8 @@ def _load_fallback_modules(app_cli_path: Path, module_prefix: str, imported_modu
 
 def _collect_module_commands(module: ModuleType, results: dict[str, Command]) -> None:
     for obj in module.__dict__.values():
-        if isinstance(obj, type) and issubclass(obj, Command) and obj is not Command:
-            instance = obj()  # type: ignore[call-arg]
-            _register_command(instance, results)
+        if isinstance(obj, type) and issubclass(obj, Command) and not inspect.isabstract(obj):
+            _register_command(obj(), results)
 
 
 def _register_command(command: Command, results: dict[str, Command]) -> None:
