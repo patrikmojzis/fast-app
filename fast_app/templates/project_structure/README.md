@@ -4,18 +4,18 @@ A FastApp project - Python framework for rapid application development.
 
 ## Quick Start
 
-1. **Install dev dependencies:**
+1. **Install FastApp**
    ```bash
-   pip install "git+https://github.com/patrikmojzis/fast-app"
+   python -m pip install "git+https://github.com/patrikmojzis/fast-app"
    ```
 
-2. **Set up environment:**
+2. **Configure the environment**
    ```bash
-   cp env.example .env
+   cp .env.example .env
    # Edit .env with your configuration
    ```
 
-3. **Run the application:**
+3. **Run the application**
    ```bash
    fast-app serve
    ```
@@ -28,10 +28,10 @@ A FastApp project - Python framework for rapid application development.
 # Create virtual environment
 python -m venv .venv
 source .venv/bin/activate  # Linux/Mac
-# .venv\\Scripts\\activate  # Windows
+# .venv\Scripts\activate  # Windows
 
-# Install dependencies
-pip install -r requirements.txt
+# Include the test runner and other development tools
+python -m pip install -r requirements.txt "fast-app[dev] @ git+https://github.com/patrikmojzis/fast-app"
 ```
 
 ### Database Setup
