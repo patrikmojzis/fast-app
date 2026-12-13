@@ -649,7 +649,7 @@ class Model:
     def is_pure(self, key: str) -> bool:
         return not self.is_dirty(key)
 
-    def dirty_fields(self) -> set[str]:
+    def dirty_fields(self) -> builtins.set[str]:
         return {key for key in self.clean.keys() if self.is_dirty(key)}
 
     def get(self, key: str, default: Any = None) -> Any:
