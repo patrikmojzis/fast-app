@@ -296,7 +296,11 @@ class AsyncFarmWorker:
                 pass
 
         # Wait for tasks to drain with grace
-        grace_period_s = max(task.soft_timeout_s for task in self.tasks) if self.tasks else WORKER_SHUTDOWN_GRACE_S
+        timeouts = (task.soft_timeout_s for task in self.tasks)
+        grace_period_s = max(
+            (t if isinstance(t, (int, float)) else WORKER_SHUTDOWN_GRACE_S for t in timeouts),
+            default=WORKER_SHUTDOWN_GRACE_S,
+        )
         logging.debug(f"[WORKER] Waiting for tasks {grace_period_s} s...")
         deadline = time.time() + float(grace_period_s)
         while self.tasks and time.time() < deadline:
