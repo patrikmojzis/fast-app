@@ -204,8 +204,8 @@ class AsyncFarmSupervisor:
         elif payload.get("type") == "tasks_snapshot":
             worker_id = payload.get("worker_id")
             tasks = payload.get("tasks") or []
-            if isinstance(worker_id, str):
-                # Store latest snapshot for this worker
+            if isinstance(worker_id, str) and worker_id in self.workers:
+                # A reply may arrive after the worker has been removed.
                 try:
                     self.tasks_snapshots[worker_id] = list(tasks)  # shallow copy
                 except Exception:
