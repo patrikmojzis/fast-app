@@ -57,7 +57,7 @@ services:
 
   # Redis
   redis:
-    image: redis:7-alpine
+    image: redis:8.12.2-alpine
     container_name: "${APP_NAME:-fast_app}-redis"
     expose:
       - "6379"
