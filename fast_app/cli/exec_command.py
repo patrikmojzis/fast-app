@@ -153,7 +153,11 @@ def _load_fallback_modules(app_cli_path: Path, module_prefix: str, imported_modu
 def _collect_module_commands(module: ModuleType, results: dict[str, Command]) -> None:
     for obj in module.__dict__.values():
         if isinstance(obj, type) and issubclass(obj, Command) and not inspect.isabstract(obj):
-            _register_command(obj(), results)
+            command = obj()
+            # A provider or a re-export may have registered this command already.
+            if type(results.get(command.name)) is obj:
+                continue
+            _register_command(command, results)
 
 
 def _register_command(command: Command, results: dict[str, Command]) -> None:
