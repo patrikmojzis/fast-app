@@ -42,7 +42,11 @@ async def await_processes_death(processes: list[Process], grace_s: int = 2) -> N
 
 def decode_message(body: bytes) -> Optional[dict]:
     try:
-        return json.loads(body.decode("utf-8"))
-    except json.JSONDecodeError:
-        logging.warning("[decode_message] Invalid message body", body.decode("utf-8"))
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        payload = None
+
+    if not isinstance(payload, dict):
+        logging.warning("[decode_message] Invalid message body")
         return None
+    return payload
