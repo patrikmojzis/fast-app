@@ -42,4 +42,8 @@ async def broadcast(event: 'BroadcastEvent') -> bool:
     if errors := [r for r in results if isinstance(r, Exception)]:
         raise ExceptionGroup("Socket.IO broadcast failed", errors)
 
+    for result in results:
+        if isinstance(result, asyncio.CancelledError):
+            raise result
+
     return True
