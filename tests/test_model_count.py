@@ -31,3 +31,15 @@ async def test_count_provides_a_filter_to_the_modifier(
 
     await CountedItem.count({"category": "book"}, limit=2)
     count.assert_awaited_with({"category": "book", "active": True}, limit=2)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("matches", [0, 1])
+async def test_exists_stops_at_the_first_scoped_match(
+    matches: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    count = AsyncMock(return_value=matches)
+    monkeypatch.setattr(CountedItem, "exec_count", count)
+
+    assert await CountedItem.exists({"category": "book"}) is bool(matches)
+    count.assert_awaited_once_with({"category": "book", "active": True}, limit=1)

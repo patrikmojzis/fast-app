@@ -531,7 +531,7 @@ class Model:
     @classmethod
     async def exists(cls, query: builtins.dict[str, Any]) -> bool:
         final_query = await cls.query_modifier(query, "count", cls.collection_name())
-        return await cls.exec_count(final_query) > 0
+        return await cls.exec_count(final_query, limit=1) > 0
 
     @classmethod
     async def first(cls: type[T], **kwargs) -> Optional[T]:
