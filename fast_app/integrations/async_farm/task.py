@@ -278,15 +278,19 @@ class Task:
         if self.hard_timeout_s:
             self.hard_t = asyncio.create_task(hard_timeout())
 
+    async def _ack_and_finish(self) -> None:
+        try:
+            await self.ack_guard.ack()
+        finally:
+            if self.on_done:
+                await self.on_done(self)
+
     async def _on_asyncio_task_done(self, task: asyncio.Task[Any]) -> None:
         if self.soft_t:
             self.soft_t.cancel()
         if self.hard_t:
             self.hard_t.cancel()
-        await self.ack_guard.ack()
-
-        if self.on_done:
-            await self.on_done(self)
+        await self._ack_and_finish()
 
         try:
             self.ended_at = time.time()
@@ -321,9 +325,7 @@ class Task:
         if not self.func:
             logging.error(f"[WORKER TASK] No function to execute for {self.func_path}")
             # Nothing to execute; still finalize bookkeeping so worker can drop the task
-            await self.ack_guard.ack()
-            if self.on_done:
-                await self.on_done(self)
+            await self._ack_and_finish()
             return
 
         async def run_callable() -> Any:
