@@ -893,7 +893,9 @@ def _should_include_namespace(
     namespace_filters: list[str] | None = None,
     exclude_namespace_filters: list[str] | None = None,
 ) -> bool:
-    if not all_databases and not namespace.startswith(f"{database}."):
+    if all_databases:
+        database = namespace.partition(".")[0]
+    elif not namespace.startswith(f"{database}."):
         return False
     if not _namespace_allowed(
         namespace,

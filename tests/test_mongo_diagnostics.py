@@ -69,6 +69,33 @@ def _snapshot(captured_at: datetime, top_totals: dict[str, dict[str, dict[str, i
     )
 
 
+def test_stats_match_collection_names_across_databases() -> None:
+    start = datetime(2026, 3, 12, 12, 0, tzinfo=UTC)
+    metrics = _top_metric(total_count=1, total_time=100, queries_count=1)
+    before = _snapshot(start, {})
+    after = _snapshot(
+        start + timedelta(seconds=1),
+        {"primary.item": metrics, "other.item": metrics, "other.item.history": metrics},
+    )
+
+    def names(include: list[str], exclude: list[str]) -> list[str]:
+        report = build_activity_report(
+            before,
+            after,
+            database="primary",
+            all_databases=True,
+            namespace_filters=include,
+            exclude_namespace_filters=exclude,
+            limit=10,
+            sort="read-ops",
+        )
+        return [row.namespace for row in report.namespaces]
+
+    assert names(["item"], ["primary.item"]) == ["other.item"]
+    assert names([], ["item"]) == ["other.item.history"]
+    assert names(["item.history"], []) == ["other.item.history"]
+
+
 def test_build_activity_report_prioritizes_read_hotspots() -> None:
     start = datetime(2026, 3, 12, 12, 0, tzinfo=UTC)
     before = _snapshot(
