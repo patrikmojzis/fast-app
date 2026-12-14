@@ -37,19 +37,21 @@ class ExecCommand(CommandBase):
             try:
                 _list_app_commands(args.path)
             except ValueError as exc:
-                print(f"❌ {exc}")
+                self._fail(str(exc))
             return
 
         try:
             commands = _discover_app_commands(args.path)
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         target = commands.get(exec_command)
         if not target:
             print(f"❌ Unknown app command: {args.exec_command}")
             _suggest_similar(args.exec_command, list(commands.keys()))
             print("Use 'fast-app exec --list' to see available app commands.")
+            if self.exit_on_error:
+                raise SystemExit(1)
             return
 
         parser = argparse.ArgumentParser(prog=f"fast-app exec {target.name}")
