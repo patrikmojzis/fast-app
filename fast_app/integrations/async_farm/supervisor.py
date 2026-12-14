@@ -49,8 +49,8 @@ Worker = Dict[str, WorkerState]
 class AsyncFarmSupervisor:
     def __init__(self, *, verbose: bool = True) -> None:
         # Scaling params
-        self.min_workers = int(os.getenv("MIN_WORKERS", "1"))
         self.max_workers = int(os.getenv("MAX_WORKERS", "10"))
+        self.min_workers = min(int(os.getenv("MIN_WORKERS", "1")), self.max_workers)
         self.scale_check_interval = float(os.getenv("SCALE_CHECK_INTERVAL_S", "1"))
         self.scale_up_batch_size = int(os.getenv("SCALE_UP_BATCH_SIZE", "2"))
         self.scale_down_batch_size = int(os.getenv("SCALE_DOWN_BATCH_SIZE", "1"))
