@@ -23,6 +23,7 @@ These annotated types:
 """
 
 from datetime import date, datetime, timezone
+from string import hexdigits
 from typing import Annotated, Any, Optional
 
 from bson import ObjectId
@@ -146,18 +147,9 @@ def _coerce_int(value: object) -> int:
 
 def _coerce_hex_color(value: object) -> str:
     if isinstance(value, str):
-        color = value.strip()
-        if not color:
-            raise ValueError("Color must be a valid hex code (e.g. #FF5733).")
-        if color.startswith("#"):
-            color = color[1:]
-        if len(color) not in (3, 6):
-            raise ValueError("Color must be a valid hex code (e.g. #FF5733).")
-        try:
-            int(color, 16)
-        except ValueError as exc:
-            raise ValueError("Color must be a valid hex code (e.g. #FF5733).") from exc
-        return f"#{color}"
+        color = value.strip().removeprefix("#")
+        if len(color) in (3, 6) and all(char in hexdigits for char in color):
+            return f"#{color}"
     raise ValueError("Color must be a valid hex code (e.g. #FF5733).")
 
 

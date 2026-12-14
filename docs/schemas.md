@@ -52,6 +52,7 @@ When I need quick coercion helpers, `fast_app.core.pydantic_types` ships a handf
 - `DateTimeField`: Parses ISO datetime strings (including `Z`) and numeric Unix timestamps in seconds, serialising back to ISO format. Timestamps outside the supported range fail validation.
 - `IntFromStrField`: Coerces numeric strings and exact floats to integers, rejecting booleans and fractional floats.
 - `JSONField`: Allows raw dict/list input or JSON strings and returns Python objects.
+- `HexColorField`: Accepts three or six ASCII hex digits with an optional `#` and returns the color with a `#` prefix.
 - `ShortStr`: Strips whitespace and constrains length to 1–255 characters.
 
 ```python
