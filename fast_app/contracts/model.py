@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from bson import ObjectId
 from pymongo import ReturnDocument
+from pymongo.results import UpdateResult
 
 from fast_app.contracts.policy import Policy  # noqa: F401 - used for resolving forward refs in get_type_hints
 from fast_app.core.indexes import Index
@@ -252,11 +253,8 @@ class Model:
                 extra_ops=None,
                 touch_timestamp=True,
             )
-            await coll.update_one(query, update_payload)
-            await self.refresh()
-            await bump_collection_version_async(self.collection_name())
-            ModelBatchCache.clear(self.__class__)
-            ModelBatchCache.prime(self.__class__, self._id, self)
+            result = await coll.update_one(query, update_payload)
+            await self._refresh_after_update(result)
         else:
             # Observers may have changed the set of fields since update().
             self._check_expression_fields(set_values)
@@ -578,12 +576,19 @@ class Model:
     async def touch(self) -> Self:
         coll = await self.collection()
         query = await self.query_modifier({'_id': self._id}, "touch", self.collection_name())
-        await coll.update_one(query, {"$currentDate": {"updated_at": True}})
+        result = await coll.update_one(query, {"$currentDate": {"updated_at": True}})
+        await self._refresh_after_update(result)
+        return self
+
+    async def _refresh_after_update(self, result: UpdateResult) -> None:
+        if result.matched_count == 0:
+            ModelBatchCache.clear(type(self))
+            raise ModelNotFoundException(type(self).__name__)
+
         await self.refresh()
         await bump_collection_version_async(self.collection_name())
         ModelBatchCache.clear(self.__class__)
         ModelBatchCache.prime(self.__class__, self._id, self)
-        return self
 
     @classmethod
     async def count(cls, query: builtins.dict[str, Any] | None = None, **kwargs) -> int:

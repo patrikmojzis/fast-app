@@ -152,6 +152,8 @@ Setting attributes records touched fields in `self.clean`, where each entry stor
 
 `save()` and `update()` only write actual dirty fields and update `updated_at`. If no actual changes remain, the update is treated as a no-op. Models can customize equality per field with `compare_normalizers`.
 
+If a write to an existing model matches no document, `update()`, `save()` and `touch()` raise `ModelNotFoundException` before refreshing the model or calling `on_updated`. A matched write still succeeds when the stored values are unchanged.
+
 ```python
 user.set("name", "Alice")
 
