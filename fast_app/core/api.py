@@ -236,15 +236,22 @@ async def validate_request(schema: type[S], *, partial: bool = False) -> S:
 class QueryFieldSpec(NamedTuple):
     name: str
     collects_list_values: bool
+    alias: str | None = None
 
 
 @lru_cache(maxsize=None)
 def _get_query_field_specs(schema: type[BaseModel]) -> tuple[QueryFieldSpec, ...]:
     # Schema field layouts are stable per class, so cache their list/scalar shape.
+    use_alias = schema.model_config.get("validate_by_alias", True)
     return tuple(
         QueryFieldSpec(
             name=field_name,
             collects_list_values=is_list_type(field.annotation),
+            alias=(
+                field.validation_alias
+                if use_alias and isinstance(field.validation_alias, str)
+                else None
+            ),
         )
         for field_name, field in schema.model_fields.items()
     )
@@ -274,15 +281,20 @@ def get_query(schema: type[BaseModel]) -> dict:
     args = request.args
     query_data: dict = {}
     for field_spec in _get_query_field_specs(schema):
+        name = field_spec.name
+        alias = field_spec.alias
+        if alias and (alias in args or f"{alias}[]" in args):
+            name = alias
+
         if field_spec.collects_list_values:
-            values = collect_list_values(field_spec.name)
+            values = collect_list_values(name)
             if values:
-                query_data[field_spec.name] = values
+                query_data[name] = values
             continue
 
-        has_value, value = _get_scalar_query_value(args, field_spec.name)
+        has_value, value = _get_scalar_query_value(args, name)
         if has_value:
-            query_data[field_spec.name] = value
+            query_data[name] = value
     return query_data
 
 async def validate_query(schema: type[S], *, partial: bool = False) -> S:
