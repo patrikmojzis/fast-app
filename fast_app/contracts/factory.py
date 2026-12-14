@@ -61,7 +61,7 @@ class ValueAttribute(FactoryAttribute):
         self.requires_faker = False
 
     def generate(self, faker: Optional[_Faker]) -> Any:  # pragma: no cover - faker unused
-        return self.value
+        return copy.deepcopy(self.value)
 
 
 class CallableAttribute(FactoryAttribute):
