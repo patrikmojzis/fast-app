@@ -2,7 +2,9 @@
 """FastApp CLI - Laravel-inspired Python framework."""
 
 import argparse
+from pathlib import Path
 
+from .command_base import _ensure_project_path_on_syspath
 from .exec_command import ExecCommand
 from .indexes_command import IndexesCommand
 from .init_command import InitCommand
@@ -54,6 +56,9 @@ def main() -> None:
     args = parser.parse_args()
     
     if args.command in command_map:
+        # These commands load app.app_config before boot adds the project root.
+        if args.command in {"indexes", "mongo", "work"}:
+            _ensure_project_path_on_syspath(Path.cwd())
         command = command_map[args.command]
         command.exit_on_error = True
         command.execute(args)
