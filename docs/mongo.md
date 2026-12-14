@@ -79,6 +79,8 @@ Focus on specific collections:
 fast-app mongo stats --seconds 5 --namespace lead --namespace order
 ```
 
+With `--all-databases`, a collection filter such as `--namespace lead` matches that collection in every database. Use `--namespace db.lead` to select one namespace. The same rules apply to `--exclude-namespace`.
+
 Capture profiler findings:
 
 ```bash
