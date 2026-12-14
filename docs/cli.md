@@ -74,6 +74,8 @@ fast-app migrate AddIndexToUsers
 
 The command loads the migration module, prefers classes implementing `fast_app.contracts.migration.Migration`, and falls back to legacy functions (`migrate()`, `run()`). The CLI waits for sync and async functions to finish before reporting success or failure.
 
+The command exits with `0` on success and `1` if the migration is missing, has no valid entry point, or fails to run.
+
 Override the migrations directory with `--path` (relative to the project root):
 
 ```bash

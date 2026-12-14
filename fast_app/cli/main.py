@@ -54,7 +54,9 @@ def main() -> None:
     args = parser.parse_args()
     
     if args.command in command_map:
-        command_map[args.command].execute(args)
+        command = command_map[args.command]
+        command.exit_on_error = True
+        command.execute(args)
     else:
         parser.print_help()
 

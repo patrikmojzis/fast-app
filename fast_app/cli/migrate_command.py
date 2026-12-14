@@ -39,24 +39,24 @@ class MigrateCommand(CommandBase):
         try:
             migrations_dir = resolve_cli_path(args.path, Path("app") / "db" / "migrations")
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         migration_path = migrations_dir / f"{file_name}.py"
         if not migration_path.exists():
-            print(f"❌ Migration not found: {migration_path}")
+            self._fail(f"Migration not found: {migration_path}")
             return
 
         _ensure_project_path_on_syspath(Path.cwd())
         module = self._load_module(migration_path)
         if module is None:
-            print("❌ Failed to load migration module")
+            self._fail("Failed to load migration module")
             return
 
         # Prefer new contract class; fallback to functions
         try:
             contract = self._resolve_contract(module, migration_name)
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         if contract is not None:
             return self._run_contract(contract, migration_name)
@@ -69,11 +69,11 @@ class MigrateCommand(CommandBase):
                     asyncio.run(result)
                 print(f"✅ Migration executed: {migration_name}")
             except Exception as exc:  # noqa: BLE001
-                print(f"❌ Migration failed: {exc}")
+                self._fail(f"Migration failed: {exc}")
             return
 
-        print(
-            "❌ No migration entry found. Provide a Migration class with async migrate(), "
+        self._fail(
+            "No migration entry found. Provide a Migration class with async migrate(), "
             "a single local Migration subclass, or legacy `migrate()`/`run()`."
         )
 
@@ -145,4 +145,4 @@ class MigrateCommand(CommandBase):
             asyncio.run(_run())
             print(f"✅ Migration executed: {migration_name}")
         except Exception as exc:  # noqa: BLE001
-            print(f"❌ Migration failed: {exc}")
+            self._fail(f"Migration failed: {exc}")
