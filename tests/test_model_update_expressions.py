@@ -198,7 +198,10 @@ async def test_save_requires_an_existing_model_and_invalidates_cached_reads() ->
     assert await ExpressionRecord.find({"counter": 1}) == []
 
 
-async def test_unmatched_scope_does_not_write_or_cache_the_proposal() -> None:
+@pytest.mark.parametrize("operation", ["update", "expressions", "touch"])
+async def test_unmatched_scope_does_not_write_or_cache_the_proposal(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     record = await ExpressionRecord.create({"counter": 1})
     assert record.id is not None
 
@@ -207,14 +210,25 @@ async def test_unmatched_scope_does_not_write_or_cache_the_proposal() -> None:
             pytest.fail("No document matched")
 
     record.register_observer(Check())
+    refresh = AsyncMock(side_effect=AssertionError("Unexpected refresh"))
+    monkeypatch.setattr(record, "refresh", refresh)
     token = tenant.set("two")
     try:
         with pytest.raises(ModelNotFoundException):
-            await record.update({"counter": 2}, update_expressions=increment)
+            if operation == "touch":
+                await record.touch()
+            elif operation == "expressions":
+                await record.update({"counter": 2}, update_expressions=increment)
+            else:
+                await record.update({"counter": 2})
     finally:
         tenant.reset(token)
-    assert record.dirty_fields() == {"counter"}
-    assert (await ExpressionRecord.find_by_id_or_fail(record.id)).counter == 1
+    refresh.assert_not_awaited()
+    assert record.dirty_fields() == (set() if operation == "touch" else {"counter"})
+    stored = await ExpressionRecord.find_by_id_or_fail(record.id)
+    assert stored is not record
+    assert stored.counter == 1
+    assert stored.updated_at == record.updated_at
 
 
 @pytest.mark.parametrize("field", ["name", "unknown", "updated_at", "_id"])

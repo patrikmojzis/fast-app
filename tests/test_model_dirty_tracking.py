@@ -3,6 +3,7 @@ from typing import get_type_hints
 
 import pytest
 from bson import ObjectId
+from pymongo.results import UpdateResult
 
 from fast_app.contracts.model import Model
 
@@ -67,6 +68,7 @@ async def test_update_persists_only_actually_dirty_fields():
         async def update_one(self, query, payload):
             captured["query"] = query
             captured["payload"] = payload
+            return UpdateResult({"n": 1, "nModified": 0}, acknowledged=True)
 
     async def fake_collection():
         return DummyCollection()
