@@ -34,6 +34,8 @@ Storage.configure(
 
 The example uses explicit access keys. Omit both `access_key_id` and `secret_access_key` to use [Boto3’s credential providers](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html). For an S3-compatible service, set `endpoint_url` on the disk.
 
+S3 bulk deletes return `False` if any key fails. `delete_directory()` processes one listing page and returns `False` if more keys remain. In either case, some objects may already have been deleted.
+
 ### Use
 ```python
 from fast_app.core.storage import Storage

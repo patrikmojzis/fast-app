@@ -85,7 +85,8 @@ class Boto3Driver(StorageDriver):
             if len(objects) == 1:
                 self._client.delete_object(Bucket=self.bucket, Key=objects[0]["Key"])
             else:
-                self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": objects})
+                result = self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": objects})
+                return not result.get("Errors")
             return True
         except Exception:
             return False
@@ -180,8 +181,12 @@ class Boto3Driver(StorageDriver):
             if "Contents" in resp:
                 objs = [{"Key": o["Key"]} for o in resp["Contents"]]
                 for i in range(0, len(objs), 1000):
-                    self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": objs[i : i + 1000]})
-            return True
+                    result = self._client.delete_objects(
+                        Bucket=self.bucket, Delete={"Objects": objs[i : i + 1000]}
+                    )
+                    if result.get("Errors"):
+                        return False
+            return not resp.get("IsTruncated")
         except Exception:
             return False
 
