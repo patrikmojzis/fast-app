@@ -30,6 +30,8 @@ def cached_db_retrieval(namespace: Optional[str] = None) -> Callable:
         async def async_wrapper(*args, **kwargs) -> Any:
             ns = namespace or _infer_namespace(func, args, kwargs)
             version_prefix = await _version_prefix(ns)
+            if version_prefix is None:
+                return await func(*args, **kwargs)
             key = _make_cache_key(func, args, kwargs, version_prefix)
             raw = await get_value(key)
             if raw is not None:
@@ -60,13 +62,14 @@ def _make_cache_key(func: Callable, args: tuple, kwargs: dict, version_prefix: s
     return f"cache:{version_prefix}:{hash_digest}"
 
 
-async def _version_prefix(namespace: Optional[str]) -> str:
+async def _version_prefix(namespace: Optional[str]) -> Optional[str]:
     if not namespace:
         return "v0"
     try:
         version = await get_collection_version(namespace)
     except Exception:
-        version = 0
+        # Version zero may still contain entries from before the first write.
+        return None
     return f"v{version}"
 
 

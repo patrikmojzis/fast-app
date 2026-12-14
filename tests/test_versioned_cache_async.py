@@ -73,3 +73,34 @@ async def test_get_value_deletes_corrupted_signed_payload(monkeypatch):
 
     assert await versioned_cache.get_value("bad") is None
     assert "bad" not in redis.store
+
+
+@pytest.mark.asyncio
+async def test_unknown_collection_version_bypasses_cached_results(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis = MemoryAsyncRedis()
+    monkeypatch.setattr(versioned_cache, "_aredis", redis)
+    monkeypatch.setattr(versioned_cache, "_aredis_loop", None)
+    price = 3
+
+    @cached_db_retrieval(namespace="items")
+    async def read_price() -> int:
+        return price
+
+    assert await read_price() == 3
+    await versioned_cache.bump_collection_version_async("items")
+    price = 7
+
+    async def unavailable(namespace: str) -> int:
+        raise TimeoutError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            "fast_app.decorators.db_cache_decorator.get_collection_version", unavailable
+        )
+        before = redis.store.copy()
+        assert await read_price() == 7
+        assert redis.store == before
+
+    assert await read_price() == 7
