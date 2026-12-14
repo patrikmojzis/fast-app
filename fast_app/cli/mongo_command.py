@@ -314,6 +314,9 @@ class MongoCommand(CommandBase):
         if args.min_scan_ratio < 0:
             print("Mongo command failed: --min-scan-ratio must be 0 or greater.")
             raise SystemExit(2)
+        if not math.isfinite(args.min_scan_ratio):
+            print("Mongo command failed: --min-scan-ratio must be finite.")
+            raise SystemExit(2)
         if not 0.0 <= args.sample_rate <= 1.0:
             print("Mongo command failed: --sample-rate must be between 0.0 and 1.0.")
             raise SystemExit(2)
