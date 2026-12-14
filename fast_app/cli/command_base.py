@@ -17,6 +17,13 @@ def _ensure_project_path_on_syspath(project_path: Path) -> None:
 class CommandBase(ABC):
     """Base class for all built-in CLI commands (sync)."""
 
+    exit_on_error = False
+
+    def _fail(self, message: str) -> None:
+        print(f"❌ {message}")
+        if self.exit_on_error:
+            raise SystemExit(1)
+
     @property
     @abstractmethod
     def name(self) -> str:

@@ -39,24 +39,24 @@ class SeedCommand(CommandBase):
         try:
             seeders_dir = resolve_cli_path(args.path, Path("app") / "db" / "seeders")
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         seeder_path = seeders_dir / f"{file_name}.py"
         if not seeder_path.exists():
-            print(f"❌ Seeder not found: {seeder_path}")
+            self._fail(f"Seeder not found: {seeder_path}")
             return
 
         _ensure_project_path_on_syspath(Path.cwd())
         module = self._load_module(seeder_path)
         if module is None:
-            print("❌ Failed to load seeder module")
+            self._fail("Failed to load seeder module")
             return
 
         # Prefer new contract class; fallback to functions
         try:
             contract = self._resolve_contract(module, seeder_name)
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         if contract is not None:
             return self._run_contract(contract, seeder_name)
@@ -69,11 +69,11 @@ class SeedCommand(CommandBase):
                     asyncio.run(result)
                 print(f"✅ Seeder executed: {seeder_name}")
             except Exception as exc:  # noqa: BLE001
-                print(f"❌ Seeder failed: {exc}")
+                self._fail(f"Seeder failed: {exc}")
             return
 
-        print(
-            "❌ No seeder entry found. Provide a Seeder class with async seed(), "
+        self._fail(
+            "No seeder entry found. Provide a Seeder class with async seed(), "
             "a single local Seeder subclass, or legacy `seed()`/`run()`."
         )
 
@@ -142,4 +142,4 @@ class SeedCommand(CommandBase):
             asyncio.run(_run())
             print(f"✅ Seeder executed: {seeder_name}")
         except Exception as exc:  # noqa: BLE001
-            print(f"❌ Seeder failed: {exc}")
+            self._fail(f"Seeder failed: {exc}")
