@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import (
     TYPE_CHECKING,
@@ -181,22 +183,26 @@ class ModelBatchCache:
 
     **Important:** Call ``ensure_active()`` in the parent context (before
     ``asyncio.gather``) so that child tasks inherit the shared store.
-    ``Resource.dump()`` and the built-in middleware do this automatically.
+    ``Resource.dump()`` initializes the store when needed. FastApp routes
+    get a fresh store for the duration of the request.
     """
 
     @staticmethod
+    @contextmanager
+    def _request_scope() -> Iterator[None]:
+        """Give each request its own store, shared by its child tasks."""
+        token = _batch_cache_var.set({})
+        try:
+            yield
+        finally:
+            _batch_cache_var.reset(token)
+
+    @staticmethod
     def ensure_active() -> None:
-        """Ensure the batch cache store exists in the current context.
+        """Share a cache with child tasks created in the current context.
 
-        Must be called from the parent context **before** spawning child
-        tasks (e.g. via ``asyncio.gather``).  Child tasks then inherit
-        the same store reference and share loaders.
-
-        **Lifecycle:** Inside HTTP requests the built-in middleware calls
-        ``ensure_active()`` on entry and ``reset()`` on exit.  Outside
-        HTTP (CLI, background jobs, tests) the caller owns the lifecycle
-        — call ``reset()`` when the logical scope ends to avoid stale
-        cache hits across independent operations.
+        HTTP middleware manages the request scope. Other callers should
+        call reset() between independent operations.
         """
         if _batch_cache_var.get(None) is None:
             _batch_cache_var.set({})
