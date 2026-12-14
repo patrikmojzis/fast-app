@@ -20,8 +20,10 @@ The base contract defines six async hooks:
 - `on_created(model)` — runs after insert completes.
 - `on_updating(model)` — runs before an update.
 - `on_updated(model)` — runs after update succeeds.
-- `on_deleting(model)` — runs before deletion.
-- `on_deleted(model)` — runs after deletion.
+- `on_deleting(model)` — runs before each `model.delete()` attempt.
+- `on_deleted(model)` — runs only when MongoDB confirms that a document was deleted.
+
+If the document is already gone or falls outside the query scope, `delete()` still returns `None`. Unacknowledged writes also skip `on_deleted` because the outcome is unknown.
 
 All hooks execute inside the model’s event loop context, so you can await other async calls.
 
