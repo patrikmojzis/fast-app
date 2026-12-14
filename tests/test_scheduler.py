@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timezone
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -187,3 +188,18 @@ async def test_scheduler_cron_runs_once_per_slot(monkeypatch):
         await scheduler.run_scheduler([{"cron": "* * * * *", "function": job}])
 
     assert len(queued) == 2
+
+
+@pytest.mark.asyncio
+async def test_invalid_schedule_is_reported_before_connecting_to_redis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis = AsyncMock(side_effect=ConnectionError("offline"))
+    monkeypatch.setattr(scheduler, "_get_redis", redis)
+
+    with pytest.raises(ValueError, match="exactly one"):
+        await scheduler.run_scheduler(
+            [{"function": print, "cron": "* * * * *", "run_every_s": 1}]
+        )
+
+    redis.assert_not_awaited()
