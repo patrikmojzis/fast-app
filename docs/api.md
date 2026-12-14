@@ -8,7 +8,7 @@
 
 Validate a JSON object and return the schema instance. The validated dictionary is stored in `quart.g.validated`.
 
-Arrays, strings, numbers and booleans return 422. JSON `null` is treated as an empty object.
+Malformed JSON goes through Quart's error handler (400 by default). Arrays, strings, numbers and booleans return 422. JSON `null` is treated as an empty object.
 
 ```python
 from quart import g

@@ -2,6 +2,8 @@ import logging
 import os
 from typing import Any, Callable, Awaitable
 
+from werkzeug.exceptions import HTTPException as WerkzeugHTTPException
+
 from fast_app.contracts.middleware import Middleware
 from fast_app.exceptions import HttpException, ServerErrorException, ModelException
 from fast_app.exceptions.common_exceptions import AppException
@@ -23,6 +25,9 @@ class HandleHttpExceptionsMiddleware(Middleware):
                 raise e
 
             return e.to_response()
+        except WerkzeugHTTPException:
+            # Let Quart preserve HTTP status codes and run app-specific error handlers.
+            raise
         except Exception as e:
             logging.exception("Unhandled exception while handling request", exc_info=e)
             if os.getenv("ENV") == "debug":
