@@ -1,5 +1,5 @@
 from types import UnionType
-from typing import Union, get_args, get_origin
+from typing import Annotated, Union, get_args, get_origin
 
 from quart import request
 
@@ -7,6 +7,8 @@ from quart import request
 def is_list_type(annotation: object) -> bool:
     """Return True if the annotation represents a (possibly Optional) list type."""
     origin = get_origin(annotation)
+    if origin is Annotated:
+        return is_list_type(get_args(annotation)[0])
     if origin in (Union, UnionType):
         args = get_args(annotation)
         # Two members including None means T | None. Without the length check,
