@@ -10,27 +10,29 @@ from fast_app.utils.versioned_cache import get_collection_version
 
 
 @pytest.mark.asyncio
-async def test_command_listener_bumps_version_on_insert():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_listener_test"
+async def test_command_listener_bumps_version_on_insert(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    uri = os.getenv("FAST_APP_TEST_MONGO_URI", "mongodb://localhost:27017")
+    monkeypatch.setenv("MONGO_URI", uri)
+    monkeypatch.setenv("TEST_ENV", "1")
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_listener_test")
+    # A replica set can also invalidate the same insert via its change stream.
+    monkeypatch.setenv("ENABLE_DB_WATCH", "0")
 
     await clear()
-    db = await get_db()
+    try:
+        db = await get_db()
+        collection = "listener_test_items"
+        await db.drop_collection(collection)
 
-    collection = "listener_test_items"
+        before = await get_collection_version(collection)
+        await db[collection].insert_one({"a": 1})
+        after = await get_collection_version(collection)
 
-    # Ensure clean collection
-    await db.drop_collection(collection)
-
-    before = await get_collection_version(collection)
-
-    # Perform a raw insert using Motor to trigger CommandListener
-    await db[collection].insert_one({"a": 1})
-
-    after = await get_collection_version(collection)
-
-    assert after == before + 1
+        assert after == before + 1
+    finally:
+        await clear()
 
 
 @pytest.mark.parametrize(
