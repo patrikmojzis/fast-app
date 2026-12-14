@@ -86,13 +86,13 @@ LOG_LEVEL=DEBUG          # defaults to INFO
 - Expo: `EXPO_AUTHORIZATION_TOKEN` (optional).
 
 ### Docker Compose variables
-`fast_app/templates/project_structure/docker-compose.yml` reads from `.env.docker` and inlines some values:
-- `APP_NAME`: used for container and network naming. Default: `fast_app`.
-- `MAP_ASGI_PORT`: host→container port mapping for API (default host `8000`).
-- Containers set `REDIS_HOST=redis` internally; you usually don’t override this inside the compose network.
- - Redis and RabbitMQ ports are not published to the host by default (internal-only).
 
- 
+Compose reads variables for `docker-compose.yml` from the shell or the project’s `.env` file.
+Use `docker compose --env-file .env.docker config` to check a different file.
+
+- `APP_NAME` sets the container name prefix and the name of the shared bridge network. It defaults to `fast_app`.
+- `MAP_ASGI_PORT` sets the host port for the API. It defaults to `8000`.
+- Redis and RabbitMQ are reachable inside the network as `redis` and `rabbitmq`. Their ports are not published to the host.
 
 ### Recommended example files
 
