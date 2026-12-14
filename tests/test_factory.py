@@ -154,3 +154,18 @@ async def test_factory_with_seed_persists_related_models():
     assert len(users) == 1
     assert Business._storage[-1]["name"] == "Seed Corp"
     assert User._storage[-1]["business_id"] == Business._storage[-1]["_id"]
+
+
+def test_factory_values_do_not_share_nested_defaults() -> None:
+    class Group(Model):
+        settings: dict[str, list[str]]
+
+    class GroupFactory(Factory[Group]):
+        settings = Value({"tags": []})
+
+    factory = GroupFactory(Group)
+    first, second = factory.count(2).build()
+    first.settings["tags"].append("featured")
+
+    assert second.settings == {"tags": []}
+    assert factory.build_dict()["settings"] == {"tags": []}

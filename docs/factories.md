@@ -43,7 +43,7 @@ class UserFactory(Factory[User]):
 ```
 
 - `Faker(...)` pulls data from the Faker provider (install `fast-app[dev]` or add Faker to your project).
-- `Value(...)` returns a constant every time.
+- `Value(...)` returns a constant value. Each build gets its own copy of mutable defaults such as lists and dictionaries.
 - `CallableAttribute(...)` lets you compute values yourself. The callable receives the shared Faker instance (or `None` when Faker is not installed, if you pass `requires_faker=False`).
 - `Function(...)` calls any function you give it—perfect for timestamps like `datetime.utcnow`.
 
