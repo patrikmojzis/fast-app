@@ -103,12 +103,12 @@ class MongoIndexCandidate:
         }
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class _MongoShapeInfo:
     label: str
-    equality_fields: list[str]
-    range_fields: list[str]
-    sort_fields: list[tuple[str, int]]
+    equality_fields: tuple[str, ...]
+    range_fields: tuple[str, ...]
+    sort_fields: tuple[tuple[str, int], ...]
 
 
 @dataclass(slots=True)
@@ -680,7 +680,7 @@ def build_profile_report(
     min_scan_ratio: float = 0.0,
     namespace_indexes: dict[str, list[list[MongoIndexKey]]] | None = None,
 ) -> MongoProfileReport:
-    findings_by_signature: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    findings_by_signature: dict[tuple[str, str, str, _MongoShapeInfo], dict[str, Any]] = {}
     matched_profile_docs = 0
 
     for raw_doc in raw_docs:
@@ -708,15 +708,14 @@ def build_profile_report(
         matched_profile_docs += 1
         plan_summary = str(raw_doc.get("planSummary") or "-")
         shape_info = _extract_shape_info(raw_doc, operation)
-        shape = shape_info.label
-        signature = (namespace, operation, plan_summary, shape)
+        signature = (namespace, operation, plan_summary, shape_info)
         bucket = findings_by_signature.setdefault(
             signature,
             {
                 "namespace": namespace,
                 "operation": operation,
                 "plan_summary": plan_summary,
-                "shape": shape,
+                "shape": shape_info.label,
                 "shape_info": shape_info,
                 "count": 0,
                 "total_millis": 0,
@@ -1033,9 +1032,9 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
     )
     return _MongoShapeInfo(
         label=label,
-        equality_fields=equality_fields,
-        range_fields=range_fields,
-        sort_fields=sort_fields,
+        equality_fields=tuple(equality_fields),
+        range_fields=tuple(range_fields),
+        sort_fields=tuple(sort_fields),
     )
 
 

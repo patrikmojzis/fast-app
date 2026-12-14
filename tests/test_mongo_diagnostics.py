@@ -533,3 +533,41 @@ async def test_read_profile_docs_retries_when_profiler_rows_arrive_late(
             "projection": PROFILE_DOC_PROJECTION,
         },
     ]
+
+
+def test_profile_groups_queries_by_filter_kind_and_sort_direction() -> None:
+    docs = [
+        {
+            "ns": "db.item",
+            "command": {
+                "find": "item",
+                "filter": {"price": price},
+                "sort": {"rank": 1, "date": direction},
+            },
+            "planSummary": "COLLSCAN",
+            "docsExamined": 200,
+        }
+        for price, direction in [(1, 1), (2, 1), (1, -1), ({"$lt": 3}, 1)]
+    ]
+
+    report = build_profile_report(
+        docs,
+        database="db",
+        window_seconds=1,
+        profiler_level=1,
+        slowms=25,
+        sample_rate=1,
+        include_writes=False,
+        limit=10,
+        sort="total-millis",
+    )
+
+    counts = {
+        tuple((key.field, key.direction) for key in finding.suggested_index): finding.count
+        for finding in report.findings
+    }
+    assert counts == {
+        (("price", 1), ("rank", 1), ("date", 1)): 2,
+        (("price", 1), ("rank", 1), ("date", -1)): 1,
+        (("rank", 1), ("date", 1), ("price", 1)): 1,
+    }
