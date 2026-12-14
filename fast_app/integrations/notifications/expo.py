@@ -28,29 +28,19 @@ def send_via_push_notification(push_token: str, title: str, body: str, data: dic
         print("Missing exponent-server-sdk package to send Expo push notifications. Run `pip install exponent_server_sdk`.")
         raise
 
-    session = requests.Session()
-    session.headers.update(
-        {
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate",
-            "content-type": "application/json",
-        }
-    )
-
-    if expo_authorization_token := os.getenv('EXPO_AUTHORIZATION_TOKEN'):
+    with requests.Session() as session:
         session.headers.update(
             {
-                "Authorization": f"Bearer {expo_authorization_token}",
+                "accept": "application/json",
+                "accept-encoding": "gzip, deflate",
+                "content-type": "application/json",
             }
         )
-        
-    response = PushClient(session=session).publish(
-                    PushMessage(to=push_token,
-                        title=title,
-                        body=body,
-                        data=data,
-                        sound="default"))
+        if expo_authorization_token := os.getenv("EXPO_AUTHORIZATION_TOKEN"):
+            session.headers["Authorization"] = f"Bearer {expo_authorization_token}"
 
-    response.validate_response()
-
-    return response
+        response = PushClient(session=session).publish(
+            PushMessage(to=push_token, title=title, body=body, data=data, sound="default")
+        )
+        response.validate_response()
+        return response
