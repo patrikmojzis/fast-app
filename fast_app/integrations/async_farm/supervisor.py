@@ -396,7 +396,10 @@ class AsyncFarmSupervisor:
                 if removable > 0:
                     self.print(f"📉 Queue is light ({message_count} jobs), scaling down {removable} idle workers...")
                     for wid in idle_now[:removable]:
-                        await self.terminate_worker(wid)
+                        # Waiting for the previous worker may have taken several seconds.
+                        state = self.workers.get(wid)
+                        if state is not None and int(state.get("active_tasks", 0)) == 0:
+                            await self.terminate_worker(wid)
 
             await asyncio.sleep(self.scale_check_interval)
 
@@ -409,16 +412,14 @@ class AsyncFarmSupervisor:
         timeout_s = 7 * max(1, self.heartbeat_interval_s)
         while not self.shutdown_requested:
             now_ts = time.time()
-            stale_worker_ids: List[str] = []
-
-            for worker_id, state in list(self.workers.items()):
+            for worker_id in list(self.workers):
+                state = self.workers.get(worker_id)
+                if state is None:
+                    continue
                 last_ts = state.get("last_heartbeat_timestamp")
                 if last_ts is None or float(last_ts) + timeout_s < now_ts:
-                    stale_worker_ids.append(worker_id)
-
-            for worker_id in stale_worker_ids:
-                self.print(f"⚠️ Worker {worker_id} missed {timeout_s}s of heartbeats; terminating...")
-                await self.terminate_worker(worker_id)
+                    self.print(f"⚠️ Worker {worker_id} missed {timeout_s}s of heartbeats; terminating...")
+                    await self.terminate_worker(worker_id)
 
             await asyncio.sleep(self.heartbeat_interval_s)
 
