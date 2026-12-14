@@ -51,6 +51,7 @@ class Model:
     search_fields: ClassVar[Optional[list[str]]] = None
     indexes: ClassVar[list[Index]] = []
     compare_normalizers: ClassVar[Dict[str, Any]] = {}
+    immutable_fields: ClassVar[frozenset[str]] = frozenset()
 
     _id: Optional[ObjectId] = None
     created_at: Optional[datetime] = None
@@ -62,6 +63,9 @@ class Model:
         cls._cached_fillable_fields = None
         cls._cached_all_fields = None
         cls._cached_text_searchable_fields = None
+        for field in cls.immutable_fields:
+            if "." in field or field == "updated_at":
+                raise ValueError(f"Invalid immutable field: {field}")
         super().__init_subclass__(**kwargs)
 
     def __init__(self, *args, **kwargs):
@@ -243,6 +247,9 @@ class Model:
         if not dirty_fields:
             self.clean = {}
             return
+
+        if type(self).immutable_fields:
+            self._check_update_paths(dirty_fields)
 
         coll = await self.collection()
         query = await self.query_modifier({'_id': self._id}, "update", self.collection_name())
@@ -544,9 +551,28 @@ class Model:
         await self._notify_observer('on_deleted')
 
     @classmethod
+    def _check_update_paths(cls, paths: builtins.set[str]) -> None:
+        for path in paths:
+            field = path.partition(".")[0]
+            if field in cls.immutable_fields:
+                raise ValueError(f"Cannot change immutable field: {field}")
+
+    def _check_immutable_field(self, key: str, value: Any) -> None:
+        field = key.partition(".")[0]
+        if field in type(self).immutable_fields and (key != field or self.get(key) != value):
+            raise ValueError(f"Cannot change immutable field: {field}")
+
+    @classmethod
     async def update_many(
         cls, query: builtins.dict[str, Any], data: builtins.dict[str, Any], **kwargs
     ) -> None:
+        if cls.immutable_fields:
+            paths: set[str] = set()
+            for operator, changes in data.items():
+                if operator != "$setOnInsert":
+                    paths.update(changes)
+            paths.update(data.get("$rename", {}).values())
+            cls._check_update_paths(paths)
         coll = await cls.collection_cls()
         final_query = await cls.query_modifier(query, "update_many", cls.collection_name())
         update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
@@ -565,6 +591,10 @@ class Model:
         """
         if update_expressions is not None:
             self._check_expression_fields(data)
+        if type(self).immutable_fields and self._id is not None:
+            # Validate the whole patch before mutating a possibly cached instance.
+            for key, value in data.items():
+                self._check_immutable_field(key, value)
         for key, value in data.items():
             self.set(key, value)
         if update_expressions is None:
@@ -662,7 +692,9 @@ class Model:
         return attr if attr is not None else default
 
     def set(self, key: str, value: Any) -> None:
-        self._remember_original_value(key)
+        immutable = type(self).immutable_fields
+        if not immutable or key.partition(".")[0] not in immutable:
+            self._remember_original_value(key)
         setattr(self, key, value)
 
     @property
@@ -671,6 +703,11 @@ class Model:
 
     def __setattr__(self, key: str, value: Any) -> None:
         """Override the default setattr to track changes to the model."""
+        if type(self).immutable_fields and self._id is not None:
+            self._check_immutable_field(key, value)
+            if key in type(self).immutable_fields:
+                # Equal assignments must not start tracking a mutable value.
+                return
         if key in self.model_fields().keys():
             self._remember_original_value(key)
 
