@@ -213,6 +213,34 @@ await User.update_many({"active": False}, {"$set": {"active": True}})
 
 Use `touch()` to bump the `updated_at` timestamp without modifying other fields.
 
+### Fields that stay fixed after creation
+
+Use `immutable_fields` for values a caller may supply on creation but cannot
+change later. A model can inherit this setting from a parent.
+
+```python
+class Subscription(Model):
+    immutable_fields = frozenset({"account_id", "external_id"})
+
+    account_id: str
+    external_id: str
+    plan: str
+
+subscription = await Subscription.create({
+    "account_id": "a1", "external_id": "s1", "plan": "trial",
+})
+await subscription.update({"plan": "standard"})
+```
+
+On an existing model, assigning a different value raises `ValueError` immediately,
+including in observers. `update()` checks all supplied fields before applying
+any changes. `update_many()` rejects writes to those fields or their nested paths,
+including both sides of `$rename`. `$setOnInsert` is allowed for new documents.
+
+Declare top-level fields only. FastApp manages `updated_at`. These checks apply
+to assignments and model writes. They do not freeze mutable Python objects in
+place or constrain raw MongoDB writes.
+
 ### Atomic update expressions
 
 To change a value relative to what's **currently in MongoDB**, pass
