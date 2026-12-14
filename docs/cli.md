@@ -154,6 +154,8 @@ fast-app seed UserSeeder
 
 Supports contract-based seeders (implementing `fast_app.contracts.seeder.Seeder`) and legacy sync or async `seed()` / `run()` functions.
 
+The command exits with `0` on success and `1` if the seeder is missing, has no valid entry point, or fails to run.
+
 Override the seeders directory with `--path` (relative to the project root):
 
 ```bash

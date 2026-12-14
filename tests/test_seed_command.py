@@ -2,7 +2,10 @@ import argparse
 from pathlib import Path
 from textwrap import dedent
 
+import pytest
+
 from fast_app.cli.seed_command import SeedCommand
+from tests.db_command_helpers import assert_cli_failure
 
 
 def test_seed_resolves_single_local_contract_subclass_for_snake_case_name(tmp_path, monkeypatch):
@@ -40,3 +43,25 @@ def test_seed_resolves_single_local_contract_subclass_for_snake_case_name(tmp_pa
         "contract_class": "LoadUsers",
         "seeder_name": "load_users",
     }
+
+
+@pytest.mark.parametrize(
+    ("source", "message"),
+    [
+        (None, "Seeder not found"),
+        ("", "No seeder entry found"),
+        ("def seed(): raise ValueError('sync')", "Seeder failed: sync"),
+        ("async def run(): raise ValueError('async')", "Seeder failed: async"),
+        (
+            "from fast_app.contracts.seeder import Seeder\n"
+            "class Example(Seeder):\n"
+            "    def boot(self): pass\n"
+            "    async def seed(self): raise ValueError('contract')\n",
+            "Seeder failed: contract",
+        ),
+    ],
+)
+def test_seed_cli_reports_failure(
+    tmp_path: Path, source: str | None, message: str
+) -> None:
+    assert_cli_failure(tmp_path, "seed", source, message)
