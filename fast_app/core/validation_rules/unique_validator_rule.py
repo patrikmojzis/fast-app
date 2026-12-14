@@ -175,7 +175,10 @@ class UniqueValidatorRule(ValidatorRule):
         for item in items:
             query: dict[str, Any] = {db_key: item}
             if current_id is not None:
-                query[self.current_id_key] = {"$ne": current_id}
+                if self.current_id_key == db_key:
+                    query[db_key] = {"$eq": item, "$ne": current_id}
+                else:
+                    query[self.current_id_key] = {"$ne": current_id}
 
             exists = await model_class.exists(query)
             if exists:
