@@ -347,11 +347,11 @@ async def _get_redis() -> aioredis.Redis:
 
 
 async def run_scheduler(jobs: list[SchedulerJobSpec]) -> None:
+    normalized = _normalize_jobs(jobs)
     r = await _get_redis()
     loop = asyncio.get_running_loop()
     tick_interval_s = 1.0
     next_tick = loop.time()
-    normalized = _normalize_jobs(jobs)
 
     while True:
         # Ensure connection is alive; on failure, recreate it
