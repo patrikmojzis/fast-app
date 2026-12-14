@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from fast_app.contracts.middleware import Middleware
 from fast_app.core.api import validate_query, validate_request
 from fast_app.utils.callable_cache import weak_callable_cache
+from fast_app.utils.model_resolver import resolve_handler_annotation
 
 
 @weak_callable_cache()
@@ -17,7 +18,7 @@ def _resolve_schema_handler(
     sig = signature(next_handler)
 
     for name, param in sig.parameters.items():
-        ann = param.annotation
+        ann = resolve_handler_annotation(next_handler, param.annotation)
         try:
             if isinstance(ann, type) and issubclass(ann, BaseModel):
                 return name, ann  # type: ignore[return-value]
