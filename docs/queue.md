@@ -84,4 +84,11 @@ await queue(audit_action, action="login")
 - **RabbitMQ** — configure via `RABBITMQ_URL` (defaults to `amqp://guest:guest@localhost:5672/`)
 - **aio-pika** — installed as part of FastApp's dependencies
 
+New Compose projects use RabbitMQ 4.4.1 with a stable hostname so the node can find its data after container replacement.
+Inside Compose, use `rabbitmq` as the host in `RABBITMQ_URL`.
+
+For an existing volume, preserve the original node name and follow the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade).
+From 3.13, upgrade through 4.2 and complete the [Khepri migration](https://www.rabbitmq.com/docs/metadata-store/how-to-enable-khepri) before moving to 4.4.
+If you raised FastApp's payload limit, check it against the broker's default 16 MiB message limit.
+
 For more on worker management, scaling, and diagnostics, consult the [Async Farm documentation](async_farm.md).
