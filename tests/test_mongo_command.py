@@ -235,3 +235,23 @@ def test_mongo_stats_emits_ready_status_to_stderr(
     asyncio.run(command._stats(_stats_args(), object(), "fastapp"))
 
     assert "Mongo activity sampling started for `fastapp`." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("ratio", ["nan", "inf", "1e999"])
+def test_profile_rejects_nonfinite_scan_ratio_before_connecting(
+    ratio: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = MongoCommand()
+    parser = argparse.ArgumentParser()
+    command.configure_parser(parser)
+    args = parser.parse_args(["profile", "--min-scan-ratio", ratio])
+    monkeypatch.setattr(mongo_command, "configure_env_from_app_config", lambda: None)
+    monkeypatch.setattr(
+        command, "_build_client", lambda: pytest.fail("Unexpected client")
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        command.execute(args)
+
+    assert exc.value.code == 2
+    assert "--min-scan-ratio" in capsys.readouterr().out
