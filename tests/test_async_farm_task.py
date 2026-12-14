@@ -3,6 +3,7 @@ import inspect
 import pickle
 from collections.abc import Coroutine, Generator
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -238,3 +239,26 @@ def test_task_rejects_unsigned_payload(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValueError, match="Rejected unsigned or tampered async_farm payload"):
         Task(msg)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("importable", [True, False])
+async def test_failed_ack_still_releases_worker_slot(importable: bool) -> None:
+    message = AsyncMock()
+    message.headers = {}
+    path = "tests.test_async_farm_task._async_ok" if importable else "missing.module.fn"
+    message.body = _payload_for(path, 1)
+    message.ack.side_effect = RuntimeError("channel closed")
+    done = AsyncMock()
+    task = Task(message, on_done=done)
+
+    with pytest.raises(RuntimeError, match="channel closed"):
+        if importable:
+            completed = asyncio.create_task(_async_ok(1))
+            await completed
+            await task._on_asyncio_task_done(completed)
+        else:
+            await task.run()
+
+    done.assert_awaited_once_with(task)
+    assert not task.ack_guard.acked
