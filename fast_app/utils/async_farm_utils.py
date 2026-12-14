@@ -12,13 +12,15 @@ class AckGuard:
     def __init__(self, message: IncomingMessage):
         self.message = message
         self.acked: bool = False
+        self._lock = asyncio.Lock()
 
     async def ack(self) -> None:
-        if self.acked:
-            return
+        async with self._lock:
+            if self.acked:
+                return
 
-        await self.message.ack()
-        self.acked = True
+            await self.message.ack()
+            self.acked = True
 
 
 async def close_after_setup_failure(
