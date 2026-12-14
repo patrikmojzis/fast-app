@@ -42,6 +42,10 @@ Ensure MongoDB is running locally or update the connection string in your `.env`
 
 Ensure Redis is running locally or update the connection string in your `.env` file.
 
+The Compose service runs Redis 8.12.2 with append-only persistence.
+Use `redis` as the host in Redis URLs inside the Compose network.
+Before upgrading an existing volume, back up the data and follow the [Redis upgrade guide](https://redis.io/docs/latest/operate/oss_and_stack/install/upgrade/standalone/).
+
 ## Docker Support
 
 ```bash
