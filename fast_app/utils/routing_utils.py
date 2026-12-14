@@ -66,6 +66,23 @@ def register_routes(app: Quart, routes: List['Route']) -> None:
     for route in routes:
         flattened_routes.extend(route.flatten())
     
+    # Quart reserves HEAD for GET and OPTIONS for most rules. Move a dedicated
+    # handler just ahead of a same-path rule that would claim it implicitly.
+    for index, route in enumerate(flattened_routes):
+        if route.methods not in (["HEAD"], ["OPTIONS"]):
+            continue
+        method = route.methods[0]
+        for earlier in range(index):
+            previous = flattened_routes[earlier]
+            if previous.path != route.path:
+                continue
+            methods = previous.methods or ["GET"]
+            if method in methods:
+                break
+            if method == "OPTIONS" or "GET" in methods:
+                flattened_routes.insert(earlier, flattened_routes.pop(index))
+                break
+
     # Register each route with the app
     for route in flattened_routes:
         if route.handler is None:

@@ -14,6 +14,8 @@ Import the `Route` contract and compose a list of routes. Each HTTP verb has a c
 - `Route.options(...)`
 - `Route.head(...)`
 
+`Route.head` and `Route.options` take precedence over Quart's automatic handlers when declared for the same path in a single `register_routes` call.
+
 FastApp awaits the handler on every request. Use `async def` even when returning a plain dictionary. Middlewares accept either middleware classes implementing `fast_app.contracts.middleware.Middleware`, instances, or simple callables that wrap the handler.
 
 ```python
