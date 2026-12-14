@@ -36,7 +36,9 @@ class Boto3Driver(StorageDriver):
 
     async def exists(self, path: str) -> bool:
         try:
-            self._client.head_object(Bucket=self.bucket, Key=self._key(path))
+            await asyncio.to_thread(
+                self._client.head_object, Bucket=self.bucket, Key=self._key(path)
+            )
             return True
         except self._ClientError:
             return False
@@ -103,14 +105,18 @@ class Boto3Driver(StorageDriver):
 
     async def size(self, path: str) -> int:
         try:
-            resp = self._client.head_object(Bucket=self.bucket, Key=self._key(path))
+            resp = await asyncio.to_thread(
+                self._client.head_object, Bucket=self.bucket, Key=self._key(path)
+            )
             return resp["ContentLength"]
         except self._ClientError as e:
             raise FileNotFoundError(f"File not found: {path}") from e
 
     async def last_modified(self, path: str) -> datetime:
         try:
-            resp = self._client.head_object(Bucket=self.bucket, Key=self._key(path))
+            resp = await asyncio.to_thread(
+                self._client.head_object, Bucket=self.bucket, Key=self._key(path)
+            )
             return resp["LastModified"].replace(tzinfo=None)
         except self._ClientError as e:
             raise FileNotFoundError(f"File not found: {path}") from e
