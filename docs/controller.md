@@ -39,6 +39,8 @@ async def destroy(lead: Lead):
     await lead.delete()
 ```
 
+With `from __future__ import annotations`, use simple class names imported at module scope for model and schema parameters. FastApp looks them up in the controller module when building the handler's binding plan.
+
 FastApp validates the annotated `data` argument and stores the resulting dictionary in `g.validated`. PATCH includes only the supplied fields. To let callers omit fields required on creation, define a partial schema alongside `LeadSchema` in `app/http_files/schemas/lead_schema.py`. The decorator supplies the base class.
 
 ```python

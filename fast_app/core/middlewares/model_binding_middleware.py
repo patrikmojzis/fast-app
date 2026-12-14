@@ -9,7 +9,7 @@ from fast_app.contracts.middleware import Middleware
 from fast_app.core.model_batch_cache import ModelBatchCache
 from fast_app.exceptions import UnprocessableEntityException
 from fast_app.utils.callable_cache import weak_callable_cache
-from fast_app.utils.model_resolver import resolve_model_annotation
+from fast_app.utils.model_resolver import resolve_handler_annotation, resolve_model_annotation
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model as ModelBase
@@ -31,7 +31,9 @@ def _get_binding_plan(
     bindings = tuple(
         _BindingTarget(param_name, model_class, f"{param_name}_id", f"{param_name}_id" in accepted_param_names)
         for param_name, param in params.items()
-        if (model_class := resolve_model_annotation(param.annotation)) is not None
+        if (model_class := resolve_model_annotation(
+            resolve_handler_annotation(next_handler, param.annotation)
+        )) is not None
     )
     return bindings
 
