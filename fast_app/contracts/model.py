@@ -563,10 +563,13 @@ class Model:
         await self._notify_observer('on_deleting')
         coll = await self.collection()
         query = await self.query_modifier({'_id': self._id}, "delete", self.collection_name())
-        await coll.delete_one(query)
-        await bump_collection_version_async(self.collection_name())
+        result = await coll.delete_one(query)
+        deleted = result.acknowledged and result.deleted_count > 0
+        if deleted or not result.acknowledged:
+            await bump_collection_version_async(self.collection_name())
         ModelBatchCache.clear(self.__class__)
-        await self._notify_observer('on_deleted')
+        if deleted:
+            await self._notify_observer('on_deleted')
 
     @classmethod
     def _check_update_paths(cls, paths: builtins.set[str]) -> None:
