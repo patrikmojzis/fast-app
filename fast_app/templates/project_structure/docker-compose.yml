@@ -75,7 +75,8 @@ services:
 
   # RabbitMQ 
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:4.4.1-management-alpine
+    hostname: rabbitmq
     container_name: "${APP_NAME:-fast_app}-rabbitmq"
     expose:
       - "5672"   # AMQP port
