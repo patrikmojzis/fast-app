@@ -58,6 +58,7 @@ The helper intelligently collects query parameters:
 
 - Scalar fields: `?rep_id=abc123` → `{"rep_id": "abc123"}`
 - List fields such as `list`, `list[str]` and `list[str] | None` accept repeated keys (`?tags=a&tags=b`), brackets (`?tags[]=a&tags[]=b`) and comma-separated values (`?tags=a,b,c`). You can combine these forms.
+- String aliases work for both scalar and list fields. For example, `page_size: int = Field(alias="pageSize")` accepts `?pageSize=10`. When both keys are present, the alias takes precedence unless alias validation is disabled.
 - Type coercion happens during Pydantic validation
 
 ## Pagination
