@@ -14,3 +14,7 @@ class ModelException(AppException):
 class ModelNotFoundException(ModelException):
     def __init__(self, model_name: str):
         super().__init__(f"Model '{model_name}' not found", http_status_code=404)
+
+
+class RetryTransaction(Exception):
+    """Ask FastApp to retry a transactional field callback once."""

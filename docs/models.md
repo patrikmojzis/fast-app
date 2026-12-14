@@ -43,6 +43,52 @@ first = await User.first()   # returns first document
 exists = await User.exists({"email": "jane@example.com"})   # True or False
 ```
 
+### Transactional fields on insert
+
+Use `transactional_fields` when a document and a related write must commit
+together. For example, reserve one seat when creating a booking.
+
+```python
+from fast_app import Model
+from fast_app.database import get_db
+
+async def reserve_seat(booking, session):
+    db = await get_db()
+    trip = await db.trips.find_one_and_update(
+        {"_id": booking["trip_id"], "available": {"$gt": 0}},
+        {"$inc": {"available": -1}},
+        session=session,
+    )
+    if trip is None:
+        raise ValueError("No seats available")
+    return {"fare": trip["fare"]}
+
+class Booking(Model, transactional_fields=reserve_seat):
+    trip_id: str
+    fare: int
+
+booking = await Booking.create({"trip_id": "morning"})
+```
+
+The callback receives the document after `on_creating`, timestamps and query
+scoping. Its returned fields take precedence. Use raw collections from the
+same MongoDB client and pass `session=session` to each related operation.
+This requires a replica set or sharded cluster. Ordinary models open no session.
+FastApp invalidates the inserted model's cache. If the callback writes to other
+cached models, invalidate those separately after commit.
+
+MongoDB can replay the callback. Keep external effects such as email in
+`on_created`. It runs outside the transaction with the stored document and is
+never replayed by the driver. If it fails, the insert remains committed.
+For a known conflict the driver cannot retry, the callback may raise
+`fast_app.exceptions.RetryTransaction` to request one additional attempt.
+Other exceptions propagate.
+
+`insert_many()` prepares the documents in order in one transaction. It skips
+observers as usual and updates the input dictionaries only after commit.
+`update_many(..., upsert=True)` is unavailable on these models because it
+would bypass the callback.
+
 ## Reading and querying
 
 The contract exposes familiar helpers:
