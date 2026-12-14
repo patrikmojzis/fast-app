@@ -97,12 +97,13 @@ class MakeCommand(CommandBase):
             return
         dest_file = dest_dir / f"{file_name}.py"
         
-        if dest_file.exists():
+        dest_file.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with dest_file.open("x", encoding="utf-8") as file:
+                file.write(content)
+        except FileExistsError:
             print(f"❌ File exists: {dest_file}")
             return
-        
-        dest_file.parent.mkdir(parents=True, exist_ok=True)
-        dest_file.write_text(content, encoding='utf-8')
         
         print(f"✅ Created {file_type}: {dest_file}")
     
