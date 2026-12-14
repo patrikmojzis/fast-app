@@ -40,6 +40,7 @@ from .http_exceptions import (
 from .model_exceptions import (
     ModelException,
     ModelNotFoundException,
+    RetryTransaction,
 )
 
 __all__ = [
@@ -73,6 +74,7 @@ __all__ = [
     # model
     "ModelException",
     "ModelNotFoundException",
+    "RetryTransaction",
     # auth
     "AuthException",
     "InvalidTokenTypeException",

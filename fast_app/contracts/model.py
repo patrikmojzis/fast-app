@@ -1,6 +1,6 @@
 # app/models/model.py
 import builtins
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from copy import deepcopy
 from datetime import datetime
 from types import UnionType
@@ -8,6 +8,7 @@ from typing import Annotated, Optional, TypeVar, ClassVar, Any, get_type_hints, 
 from typing import TYPE_CHECKING
 
 from bson import ObjectId
+from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo import ReturnDocument
 from pymongo.results import UpdateResult
 
@@ -17,7 +18,7 @@ from fast_app.core.model_batch_cache import ModelBatchCache
 from fast_app.database.mongo import get_db
 from fast_app.decorators.db_cache_decorator import cached_db_retrieval
 from fast_app.exceptions.common_exceptions import DatabaseNotInitializedException
-from fast_app.exceptions.model_exceptions import ModelNotFoundException
+from fast_app.exceptions.model_exceptions import ModelNotFoundException, RetryTransaction
 from fast_app.utils.datetime_utils import now
 from fast_app.utils.model_utils import build_search_query_from_string
 from fast_app.utils.query_builder import QueryBuilder
@@ -35,11 +36,15 @@ TRelated = TypeVar('TRelated', bound='Model')
 # Model.dict shadows the builtin when Python evaluates annotations lazily.
 UpdateValues = dict[str, Any]
 UpdateExpressions = Callable[[UpdateValues], UpdateValues]
+TransactionalFields = Callable[
+    [dict[str, Any], AsyncIOMotorClientSession], Awaitable[dict[str, Any]]
+]
 
 
 class Model:
     protected: ClassVar[frozenset[str]] = frozenset({"_id", "created_at", "updated_at"})
 
+    _transactional_fields: ClassVar[TransactionalFields | None] = None
     policy: ClassVar[Optional['Policy']] = None
     _cached_model_fields: ClassVar[Optional[Dict[str, Any]]] = None
     _cached_fillable_fields: ClassVar[Optional[list[str]]] = None
@@ -56,7 +61,11 @@ class Model:
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    def __init_subclass__(cls, **kwargs: Any) -> None:
+    def __init_subclass__(
+        cls, *, transactional_fields: TransactionalFields | None = None, **kwargs: Any
+    ) -> None:
+        if transactional_fields is not None:
+            cls._transactional_fields = staticmethod(transactional_fields)
         # A parent may already have cached its own field lists.
         cls._cached_model_fields = None
         cls._cached_fillable_fields = None
@@ -298,12 +307,21 @@ class Model:
         }
         data = await self.query_modifier(to_insert, "create", self.collection_name())
         coll = await self.collection()
-        result = await coll.insert_one(data)
-        self._id = result.inserted_id
-        await self.refresh()
+        if type(self)._transactional_fields is None:
+            result = await coll.insert_one(data)
+            self._id = result.inserted_id
+            await self.refresh()
+        else:
+            (saved,) = await self._insert_transactionally(coll, [data])
+            # A refresh could read a later write before on_created runs.
+            for key in self.model_fields():
+                if key in saved:
+                    super().__setattr__(key, saved[key])
+            self.clean = {}
         await bump_collection_version_async(self.collection_name())
         ModelBatchCache.clear(self.__class__)
-        ModelBatchCache.prime(self.__class__, self._id, self)
+        if type(self)._transactional_fields is None:
+            ModelBatchCache.prime(self.__class__, self._id, self)
         await self._notify_observer('on_created')
 
     @classmethod
@@ -549,6 +567,8 @@ class Model:
     ) -> None:
         coll = await cls.collection_cls()
         final_query = await cls.query_modifier(query, "update_many", cls.collection_name())
+        if cls._transactional_fields is not None and kwargs.get("upsert"):
+            raise ValueError("Upsert would bypass transactional fields")
         update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
         await coll.update_many(final_query, update_data, **kwargs)
         await bump_collection_version_async(cls.collection_name())
@@ -605,12 +625,47 @@ class Model:
         return await cursor.to_list(length=None)
 
     @classmethod
+    async def _insert_transactionally(
+        cls, coll: 'AsyncIOMotorCollection', data: list[UpdateValues], *, many: bool = False
+    ) -> list[UpdateValues]:
+        prepare = cls._transactional_fields
+        assert prepare is not None
+
+        async def insert(session: AsyncIOMotorClientSession) -> list[UpdateValues]:
+            # The driver can replay the callback, including after assigning IDs.
+            documents = deepcopy(data)
+            for document in documents:
+                document.update(await prepare(document, session))
+            if many:
+                await coll.insert_many(documents, session=session)
+                return documents
+
+            result = await coll.insert_one(documents[0], session=session)
+            stored = await coll.find_one({"_id": result.inserted_id}, session=session)
+            if stored is None:
+                raise ModelNotFoundException(cls.__name__)
+            return [stored]
+
+        async with await coll.database.client.start_session() as session:
+            try:
+                saved: list[UpdateValues] = await session.with_transaction(insert)
+            except RetryTransaction:
+                saved = await session.with_transaction(insert)
+        return saved
+
+    @classmethod
     async def insert_many(cls, data: list[builtins.dict[str, Any]]) -> None:
         base_meta = await cls.query_modifier({'created_at': now(), 'updated_at': now()}, "insert_many", cls.collection_name())
-        for d in data:
-            d.update(base_meta)
-
-        await (await cls.collection_cls()).insert_many(data)
+        if cls._transactional_fields is None:
+            for d in data:
+                d.update(base_meta)
+            await (await cls.collection_cls()).insert_many(data)
+        else:
+            documents = [{**row, **base_meta} for row in data]
+            saved = await cls._insert_transactionally(await cls.collection_cls(), documents, many=True)
+            # Factory.seed builds its models from the caller's documents.
+            for row, document in zip(data, saved, strict=True):
+                row.update(document)
         await bump_collection_version_async(cls.collection_name())
         ModelBatchCache.clear(cls)
 
