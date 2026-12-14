@@ -11,7 +11,7 @@ class QueryBuilder(Generic[TModel]):
         self, model_class: type[TModel], query: dict[str, Any] | None = None
     ) -> None:
         self.model_class = model_class
-        self.query = query or {}
+        self.query = query.copy() if query is not None else {}
         self.sort_options: tuple[Any, ...] | None = None
         self.limit_value: int | None = None
         self.skip_value: int | str | None = None

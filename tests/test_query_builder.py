@@ -73,3 +73,14 @@ async def test_query_modifiers_do_not_rewrite_a_reusable_scope() -> None:
     assert first is not None and first.name == "Pencil"
     assert await query.count() == 1
     assert filters == query.query == {"label": "Pencil", "active": True}
+
+
+@pytest.mark.asyncio
+async def test_async_scope_does_not_change_other_queries_using_the_same_filter() -> None:
+    filters = {"name": "Pencil"}
+    active = Item.scope(filters).active()
+    original = Item.scope(filters)
+
+    assert await active.count() == 1
+    assert active.query == {"name": "Pencil", "active": True}
+    assert original.query == filters == {"name": "Pencil"}
