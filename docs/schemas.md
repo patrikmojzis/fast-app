@@ -121,6 +121,8 @@ Framework helpers such as `fast_app.core.api.validate_request` call `await schem
 - `ExistsValidatorRule(model=None, *, field=None, db_key="_id", allow_null=False, is_object_id=True, each=False)` — verifies that IDs exist in the database. If `model` is omitted, the rule infers the model from the field name (e.g., `rep_id` → `Rep`). When `each=True`, every value in a list is checked. Repeated ObjectIds share one lookup within that validation call. The input list keeps its order and duplicates.
 - `UniqueValidatorRule(model=None, *, field=None, db_key=None, allow_null=False, each=False, exclude_current=True, current_id_key="_id", route_param=None, current_id_resolver=None)` — checks that a value does not already exist. On PATCH routes, it can automatically ignore the current record (`<model>_id` / `id` / `_id`) so unchanged values do not fail uniqueness checks.
 
+For a record identified by its slug, `UniqueValidatorRule(model=Article, current_id_key="slug", route_param="slug")` can validate a new `slug` while excluding the current one.
+
 When you reuse an existence or uniqueness rule across fields without specifying `model` or `field`, each field name determines its own model.
 
 To write your own rule, subclass `fast_validation.validation_rule.ValidatorRule`:
