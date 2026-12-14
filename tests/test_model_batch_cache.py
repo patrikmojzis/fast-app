@@ -8,6 +8,9 @@ import pytest
 from bson import ObjectId
 
 from fast_app.contracts.model import Model
+from fast_app.core.middlewares.model_batch_cache_middleware import (
+    ModelBatchCacheMiddleware,
+)
 from fast_app.core.model_batch_cache import ModelBatchCache, _batch_cache_var
 from fast_app.exceptions.model_exceptions import ModelNotFoundException
 
@@ -330,6 +333,50 @@ async def test_find_by_id_or_fail_raises():
 # ---------------------------------------------------------------------------
 # Isolation tests
 # ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_requests_batch_independently_of_the_callers_cache() -> None:
+    middleware = ModelBatchCacheMiddleware()
+    oid = ObjectId()
+    ModelBatchCache.ensure_active()
+
+    async def read_twice() -> str | None:
+        first, second = await asyncio.gather(
+            Parent.find_by_id_or_fail(oid), Parent.find_by_id_or_fail(oid)
+        )
+        assert first is second
+        return first.name
+
+    for name in ("first", "second"):
+        Parent._store[oid] = {"_id": oid, "name": name}
+        assert await asyncio.create_task(middleware.handle(read_twice)) == name
+
+    assert len(Parent._find_calls) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [RuntimeError, asyncio.CancelledError])
+async def test_nested_request_restores_outer_cache_on_exit(
+    error: type[BaseException],
+) -> None:
+    middleware = ModelBatchCacheMiddleware()
+    oid = ObjectId()
+    Parent._store[oid] = {"_id": oid, "name": "outer"}
+
+    async def inner() -> None:
+        assert (await Parent.find_by_id_or_fail(oid)).name == "inner"
+        raise error()
+
+    async def outer() -> None:
+        original = await Parent.find_by_id_or_fail(oid)
+        Parent._store[oid]["name"] = "inner"
+        with pytest.raises(error):
+            await middleware.handle(inner)
+        assert await Parent.find_by_id(oid) is original
+
+    await middleware.handle(outer)
+    assert _batch_cache_var.get() is None
+
 
 @pytest.mark.asyncio
 async def test_separate_contexts_isolated():
