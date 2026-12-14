@@ -200,6 +200,7 @@ fast-app exec reports:daily --date 2024-01-01
 - Auto-discovers classes extending `fast_app.Command` under `app/cli`.
 - Supports an optional `app.cli.provider.get_commands()` hook for manual registration.
 - Validates that command `execute()` methods are async; otherwise raises an error.
+- Exits with `1` for an unknown command or an invalid `--path`.
 
 Override the app command directory with `--path` (relative to the project root):
 
