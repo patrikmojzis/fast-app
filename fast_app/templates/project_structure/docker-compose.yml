@@ -16,8 +16,6 @@ services:
       - ./log:/app/log
       - ./storage/local:/app/storage/local
       - ./storage/public:/app/storage/public
-    networks:
-      - ${APP_NAME:-fast_app}
 
   # Scheduler Service
   scheduler:
@@ -34,8 +32,6 @@ services:
       - ./log:/app/log
       - ./storage/local:/app/storage/local
       - ./storage/public:/app/storage/public
-    networks:
-      - ${APP_NAME:-fast_app}
 
   # Async farm
   async_farm:
@@ -52,8 +48,6 @@ services:
       - ./log:/app/log
       - ./storage/local:/app/storage/local
       - ./storage/public:/app/storage/public
-    networks:
-      - ${APP_NAME:-fast_app}
 
   # Redis
   redis:
@@ -64,8 +58,6 @@ services:
     restart: unless-stopped
     volumes:
       - redis_data:/data
-    networks:
-      - ${APP_NAME:-fast_app}
     command: redis-server --appendonly yes
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
@@ -87,8 +79,6 @@ services:
     restart: unless-stopped
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-    networks:
-      - ${APP_NAME:-fast_app}
     healthcheck:
       test: rabbitmq-diagnostics -q ping
       interval: 30s
@@ -100,5 +90,6 @@ volumes:
   rabbitmq_data:
 
 networks:
-  ${APP_NAME:-fast_app}:
-    driver: bridge 
+  default:
+    name: "${APP_NAME:-fast_app}"
+    driver: bridge
