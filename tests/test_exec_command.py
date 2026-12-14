@@ -1,6 +1,8 @@
 import argparse
 from types import ModuleType
 
+import pytest
+
 from fast_app import Command
 from fast_app.cli.exec_command import _collect_module_commands
 
@@ -22,3 +24,32 @@ def test_discovery_skips_abstract_command_bases() -> None:
 
     assert list(commands) == ["ping"]
     assert isinstance(commands["ping"], Ping)
+
+
+def test_discovery_keeps_provider_instance_and_collects_other_commands() -> None:
+    class Report(Command):
+        name = "report"
+        help = "Generate a report"
+
+        async def execute(self, args: argparse.Namespace) -> None:
+            pass
+
+    class Export(Report):
+        name = "export"
+
+    report = Report()
+    commands: dict[str, Command] = {"report": report}
+    module = ModuleType("commands")
+    vars(module).update(Report=Report, Export=Export)
+    _collect_module_commands(module, commands)
+
+    assert commands["report"] is report
+    assert isinstance(commands["export"], Export)
+
+    class AnotherReport(Report):
+        pass
+
+    other = ModuleType("other")
+    vars(other).update(AnotherReport=AnotherReport)
+    with pytest.raises(ValueError, match="Duplicate app command: report"):
+        _collect_module_commands(other, commands)
