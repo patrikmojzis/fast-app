@@ -20,12 +20,16 @@ class EtagMiddleware(Middleware):
             # Generate the ETag
             etag_value = hashlib.sha1(res_string.encode()).hexdigest()
 
-            # Check if the ETag matches the one in the If-None-Match header
-            if request.headers.get('If-None-Match') == etag_value:
-                return Response(status=304)  # Not Modified
-
-            # Add the ETag to the response headers
             response.headers['ETag'] = etag_value
+
+            if (
+                request.method in {"GET", "HEAD"}
+                and response.status_code == 200
+                and request.headers.get('If-None-Match') == etag_value
+            ):
+                response.status_code = 304
+                response.set_data(b"")
+                response.headers.pop("Content-Length", None)
 
         return response
 

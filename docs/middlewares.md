@@ -53,7 +53,7 @@ async def list_posts():
 routes = [Route.get("/posts", list_posts, middlewares=[EtagMiddleware])]
 ```
 
-- Returns `304 Not Modified` when the computed ETag matches the request header.
+- A matching ETag turns a `200` response to `GET` or `HEAD` into `304 Not Modified`, keeping the ETag and cache headers. Other methods and statuses keep their response.
 - Automatically sets the `ETag` response header on JSON `Response` objects. Non-JSON responses and tuples such as `(jsonify(data), 201)` pass through unchanged.
 
 Register `EtagMiddleware` on the route when the handler returns a `Resource`. That lets `ResourceResponseMiddleware` turn it into a JSON response before the ETag is calculated.
