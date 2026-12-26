@@ -294,7 +294,7 @@ class FileStorageValidator:
             stream.seek(0)
             return size_bytes, sample
         except Exception:
-            pass
+            self._rewind(file)
 
         sample = bytearray()
         size_bytes = 0
