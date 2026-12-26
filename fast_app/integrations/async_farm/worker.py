@@ -82,14 +82,18 @@ class AsyncFarmWorker:
             )
             raise
 
+        loops = [
+            asyncio.create_task(self.heartbeat_loop()),
+            asyncio.create_task(self.keep_alive_loop()),
+            asyncio.create_task(self.supervisor_watchdog_loop()),
+        ]
         try:
-            await asyncio.gather(
-                self.heartbeat_loop(),
-                self.keep_alive_loop(),
-                self.supervisor_watchdog_loop(),
-            )
+            await asyncio.gather(*loops)
         finally:
             self.request_shutdown()
+            for loop_task in loops:
+                loop_task.cancel()
+            await asyncio.gather(*loops, return_exceptions=True)
 
             if self.control_channel:
                 await self.control_channel.close()
