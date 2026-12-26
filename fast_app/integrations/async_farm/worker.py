@@ -6,6 +6,7 @@ import logging
 import os
 import signal
 import sys
+from threading import current_thread, main_thread
 import time
 from typing import Any, Optional, Set, List, Dict
 
@@ -69,13 +70,14 @@ class AsyncFarmWorker:
             await self.setup_control()
             await self.setup_job_listener()
 
-            loop = asyncio.get_running_loop()
-            try:
-                loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
-                loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
-            except NotImplementedError:
-                # Signals may be unavailable (e.g., on Windows or non-main thread)
-                pass
+            if current_thread() is main_thread():
+                loop = asyncio.get_running_loop()
+                try:
+                    loop.add_signal_handler(signal.SIGTERM, self.request_shutdown)
+                    loop.add_signal_handler(signal.SIGINT, self.request_shutdown)
+                except NotImplementedError:
+                    # Some event loops do not support signal handlers.
+                    pass
         except (Exception, asyncio.CancelledError):
             await close_after_setup_failure(
                 self.control_channel, self.jobs_channel, self.connection
