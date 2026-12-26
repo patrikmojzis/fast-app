@@ -1234,11 +1234,10 @@ def _find_covering_index(
     existing_indexes: list[list[MongoIndexKey]],
 ) -> list[MongoIndexKey] | None:
     candidate_signature = [(key.field, key.direction) for key in candidate]
+    reverse_signature = [(key.field, -key.direction) for key in candidate]
     for existing in existing_indexes:
-        existing_signature = [(key.field, key.direction) for key in existing]
-        if len(existing_signature) < len(candidate_signature):
-            continue
-        if existing_signature[: len(candidate_signature)] == candidate_signature:
+        prefix = [(key.field, key.direction) for key in existing[:len(candidate)]]
+        if prefix == candidate_signature or prefix == reverse_signature:
             return existing
     return None
 
