@@ -64,6 +64,10 @@ def retry(
             
             raise last_exception
 
-        return async_wrapper if inspect.iscoroutinefunction(func) else sync_wrapper
+        if inspect.iscoroutinefunction(func) or inspect.iscoroutinefunction(
+            getattr(func, "__call__", None)
+        ):
+            return async_wrapper
+        return sync_wrapper
 
     return decorator 
