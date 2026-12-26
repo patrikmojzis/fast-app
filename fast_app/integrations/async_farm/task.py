@@ -290,7 +290,12 @@ class Task:
             self.soft_t.cancel()
         if self.hard_t:
             self.hard_t.cancel()
-        await self._ack_and_finish()
+        try:
+            await self._ack_and_finish()
+        except Exception:
+            if not task.cancelled() and (error := task.exception()) is not None:
+                logging.error("[WORKER TASK] Task failed for %s", self.func_path, exc_info=error)
+            raise
 
         try:
             self.ended_at = time.time()
