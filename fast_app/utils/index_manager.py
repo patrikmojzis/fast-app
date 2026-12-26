@@ -67,15 +67,13 @@ def discover_project_models(models_dir: Path) -> list[type[Model]]:
     except ValueError as exc:
         raise ValueError("models path must stay within the project root") from exc
 
-    module_prefix = ".".join(relative_models_path.parts)
-
     discovered_models: list[type[Model]] = []
     for module_path in sorted(models_dir.glob("*.py")):
         module_name = module_path.stem
         if module_name.startswith("__"):
             continue
 
-        import_name = f"{module_prefix}.{module_name}"
+        import_name = ".".join((*relative_models_path.parts, module_name))
         module = importlib.import_module(import_name)
 
         for _, candidate in inspect.getmembers(module, inspect.isclass):
