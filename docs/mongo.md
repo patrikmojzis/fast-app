@@ -319,6 +319,8 @@ That is deliberate. The goal is not to print every possible index shape. The goa
 During the capture window, Mongo profiling is enabled for the whole selected database.
 Keep the window short and use namespace filters in the report.
 
+`--capture-all` uses level 2 and leaves the server's slow operation settings alone. At level 1 the slow threshold and any sampling override also affect other databases on that server until restored. The default sampling option keeps the server's configured rate. An existing [profiler filter](https://www.mongodb.com/docs/manual/reference/command/profile/) takes precedence over both settings at level 1.
+
 ### Installed package vs source tree
 
 If behavior looks wrong while developing FastApp itself, verify which `fast_app` package your current shell is executing.
