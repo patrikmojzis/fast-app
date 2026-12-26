@@ -27,7 +27,7 @@ class DiskDriver(StorageDriver):
         return path.strip("/")
 
     async def exists(self, path: str) -> bool:
-        return self._full(self._secure(path)).exists()
+        return await asyncio.to_thread(self._full(self._secure(path)).exists)
 
     # Optional helper for frameworks to send files efficiently
     def absolute_path(self, path: str) -> Path:
