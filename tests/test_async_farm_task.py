@@ -166,8 +166,7 @@ async def test_task_runs_sync_callable_and_acks() -> None:
 
     await asyncio.wait_for(wait_ack(), timeout=1.0)
     assert msg._acked is True
-    # Current implementation may not treat sync functions; if fixed, result should be 42
-    # Accept either no result callback or correct result; just assert acked
+    assert results == [42]
 
 
 @pytest.mark.asyncio
