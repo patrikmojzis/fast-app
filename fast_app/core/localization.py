@@ -53,13 +53,11 @@ def _load_locale(locale: str) -> Dict[str, Any]:
     locale_file = Path(_LOCALE_PATH) / f"{locale}.json"
     translations = {}
     
-    if locale_file.exists():
-        try:
-            with locale_file.open(encoding='utf-8') as f:
-                translations = json.load(f)
-        except (json.JSONDecodeError, OSError):
-            # Fail silently - elegance in error handling
-            pass
+    try:
+        with locale_file.open(encoding='utf-8') as f:
+            translations = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        pass
     
     _translations[locale] = translations
     return translations
