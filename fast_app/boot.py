@@ -55,37 +55,42 @@ def boot(*,
         serialisers=serialisers,
     )
     
-    configure_env(env_file_name)
-    setup_logging(log_file_name)
-    
-    if serialisers is not None:
-        app.configure_serialisers(serialisers)
+    try:
+        configure_env(env_file_name)
+        setup_logging(log_file_name)
 
-    # Autodiscover and register observers and policies to models
-    if autodiscovery:
-        autodiscover_models()
+        if serialisers is not None:
+            app.configure_serialisers(serialisers)
 
-    # Configure events
-    if events is not None:
-        app.configure_events(events)
-    elif autodiscovery:
-        if discovered_events := autodiscover_events():
-            app.configure_events(discovered_events)
+        # Autodiscover and register observers and policies to models
+        if autodiscovery:
+            autodiscover_models()
 
-    # Configure Storage drivers and disks
-    # 1) Register built-in drivers
-    Storage.register_driver("disk", DiskDriver)
+        # Configure events
+        if events is not None:
+            app.configure_events(events)
+        elif autodiscovery:
+            if discovered_events := autodiscover_events():
+                app.configure_events(discovered_events)
 
-    # 2) Register custom drivers if provided by user
-    if storage_custom_drivers:
-        for name, driver_cls in storage_custom_drivers.items():
-            Storage.register_driver(name, driver_cls)
+        # Configure Storage drivers and disks
+        # 1) Register built-in drivers
+        Storage.register_driver("disk", DiskDriver)
 
-    # 3) Configure disks (explicit params override config.py defaults)
-    if storage_disks is not None or storage_default_disk is not None:
-        disks = storage_disks if storage_disks is not None else {}
-        default_disk = storage_default_disk if storage_default_disk is not None else "local"
-        Storage.configure(disks=disks, default_disk=default_disk)
+        # 2) Register custom drivers if provided by user
+        if storage_custom_drivers:
+            for name, driver_cls in storage_custom_drivers.items():
+                Storage.register_driver(name, driver_cls)
+
+        # 3) Configure disks (explicit params override config.py defaults)
+        if storage_disks is not None or storage_default_disk is not None:
+            disks = storage_disks if storage_disks is not None else {}
+            default_disk = storage_default_disk if storage_default_disk is not None else "local"
+            Storage.configure(disks=disks, default_disk=default_disk)
+    except BaseException:
+        # Keep the guard during discovery, but allow a later boot after failure.
+        app.set_boot_args()
+        raise
 
 
 def boot_from_app_config():
