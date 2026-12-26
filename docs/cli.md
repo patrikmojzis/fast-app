@@ -13,7 +13,7 @@ FastApp ships with a modular CLI. Run `fast-app -h` from a project root to list 
 - `exec` — discover and run app-specific async commands from `app/cli`
 - `version` — print the installed FastApp version
 
-All commands accept `-h`/`--help` for detailed usage.
+All commands accept `-h`/`--help` for detailed usage. The `init`, `make` and `publish` commands exit with status `1` on failure, including when `make` would overwrite an existing file.
 
 ## Command Reference
 
