@@ -1,1 +1,1 @@
-fast-app
+fast-app @ git+https://github.com/patrikmojzis/fast-app
