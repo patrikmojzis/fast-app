@@ -65,7 +65,9 @@ class EnvMissingException(ValueError):
         super().__init__(f"[ENV MISSING] Missing required environment variable: `{env_name}`")
 
 class EnvInvalidException(ValueError):
-    def __init__(self, env_name: str, value: str = None, supported_values: list[str] = None):
+    def __init__(
+        self, env_name: str, value: str | None = None, supported_values: list[str] | None = None
+    ) -> None:
         message = f"[ENV INVALID] Invalid environment variable: `{env_name}`"
         if value:
             message += f" (value: `{value}`) "
