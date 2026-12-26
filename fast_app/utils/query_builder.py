@@ -1,3 +1,4 @@
+import asyncio
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Generic, Self, TypeVar
 
 if TYPE_CHECKING:
@@ -16,6 +17,7 @@ class QueryBuilder(Generic[TModel]):
         self.limit_value: int | None = None
         self.skip_value: int | str | None = None
         self._pending_coroutines: list[Awaitable[dict[str, Any]]] = []
+        self._scope_lock = asyncio.Lock()
 
     async def __build_kwargs(self) -> dict[str, Any]:
         """Build kwargs for the query"""
@@ -65,10 +67,14 @@ class QueryBuilder(Generic[TModel]):
     
     async def _apply_pending_coroutines(self) -> None:
         """Apply any pending async scope results"""
-        for coroutine in self._pending_coroutines:
-            query_update = await coroutine
-            self.query.update(query_update)
-        self._pending_coroutines = []
+        if not self._pending_coroutines:
+            return
+
+        async with self._scope_lock:
+            for coroutine in self._pending_coroutines:
+                query_update = await coroutine
+                self.query.update(query_update)
+            self._pending_coroutines = []
     
     # This allows extending with custom scopes
     def __getattr__(self, name: str) -> Callable[..., "QueryBuilder[TModel]"]:
