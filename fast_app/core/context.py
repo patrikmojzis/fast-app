@@ -52,8 +52,9 @@ class _ContextStore:
         """
         if key.name not in self._vars:
             self._vars[key.name] = ContextVar(key.name, default=key.default)
-            if key.default is not None:
-                self._defaults[key.name] = key.default
+        # A plain string lookup or installed snapshot may have created the variable first.
+        if key.default is not None:
+            self._defaults.setdefault(key.name, key.default)
         return key
 
     # --------------- basic get/set ---------------
