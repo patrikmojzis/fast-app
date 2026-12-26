@@ -55,11 +55,19 @@ async def _close_publisher_pools() -> None:
     _connection_pool = None
     _pool_loop = None
 
-    if channel_pool is not None and not channel_pool.is_closed:
-        await channel_pool.close()
-
-    if connection_pool is not None and not connection_pool.is_closed:
-        await connection_pool.close()
+    channels_closed = False
+    try:
+        if channel_pool is not None and not channel_pool.is_closed:
+            await channel_pool.close()
+        channels_closed = True
+    finally:
+        if connection_pool is not None and not connection_pool.is_closed:
+            try:
+                await connection_pool.close()
+            except Exception:
+                if channels_closed:
+                    raise
+                logging.exception("Failed to close connections after channel shutdown error")
 
 
 async def _ensure_pools() -> tuple[Pool, Pool]:
