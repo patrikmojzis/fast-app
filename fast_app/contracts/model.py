@@ -729,7 +729,7 @@ class Model:
 
     def normalize_for_compare(self, key: str, value: Any) -> Any:
         normalizer = self.compare_normalizers.get(key)
-        return normalizer(value) if normalizer else value
+        return normalizer(value) if normalizer is not None else value
 
     def is_dirty(self, key: str) -> bool:
         if not self.is_touched(key):
