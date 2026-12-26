@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Callable, Literal
 
+from bson import Regex
 from pymongo.errors import OperationFailure
 
 ActivitySort = Literal["read-time", "read-ops", "total-time", "write-time"]
@@ -1087,6 +1089,8 @@ def _classify_filter_fields(value: Any) -> tuple[list[str], list[str]]:
 
 
 def _is_equality_condition(value: Any) -> bool:
+    if isinstance(value, (Regex, re.Pattern)):
+        return False
     if not isinstance(value, dict):
         return True
     operators = {str(key) for key in value.keys() if str(key).startswith("$")}
