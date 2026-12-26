@@ -48,15 +48,25 @@ Before upgrading an existing volume, back up the data and follow the [Redis upgr
 
 ## Docker Support
 
+Copy `.env.example` to `.env.docker` for local Compose runs. Set `MONGO_URI` to a MongoDB instance reachable from the containers. This stack does not include MongoDB. Use `redis` in the Redis URLs and set `RABBITMQ_URL` to the broker at `rabbitmq:5672` with the user configured for that broker. Set `QUEUE_DRIVER=async_farm` to enqueue jobs.
+
+Compose reads `--env-file` for substitutions such as `APP_NAME`. To pass the runtime settings to the application, create `docker-compose.override.yml` alongside `docker-compose.yml`.
+
+```yaml
+services:
+  asgi:
+    env_file: .env.docker
+  scheduler:
+    env_file: .env.docker
+  async_farm:
+    env_file: .env.docker
+```
+
 ```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
+docker compose --env-file .env.docker config --quiet
+docker compose --env-file .env.docker up -d
+docker compose --env-file .env.docker logs -f
+docker compose --env-file .env.docker down
 ```
 
 ## Testing
