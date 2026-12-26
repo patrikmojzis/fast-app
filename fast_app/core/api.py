@@ -6,7 +6,7 @@ from typing import Any, Optional, Literal, TypeVar, NamedTuple
 from typing import TYPE_CHECKING
 
 from fast_validation import ValidationRuleException, Schema
-from pydantic import ValidationError, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, ValidationError
 from quart import request, has_request_context, g
 
 from fast_app.exceptions.common_exceptions import AppException
@@ -236,7 +236,7 @@ async def validate_request(schema: type[S], *, partial: bool = False) -> S:
 class QueryFieldSpec(NamedTuple):
     name: str
     collects_list_values: bool
-    alias: str | None = None
+    alias: str | AliasChoices | None = None
 
 
 @lru_cache(maxsize=None)
@@ -249,7 +249,7 @@ def _get_query_field_specs(schema: type[BaseModel]) -> tuple[QueryFieldSpec, ...
             collects_list_values=is_list_type(field.annotation),
             alias=(
                 field.validation_alias
-                if use_alias and isinstance(field.validation_alias, str)
+                if use_alias and isinstance(field.validation_alias, (str, AliasChoices))
                 else None
             ),
         )
@@ -283,8 +283,12 @@ def get_query(schema: type[BaseModel]) -> dict:
     for field_spec in _get_query_field_specs(schema):
         name = field_spec.name
         alias = field_spec.alias
-        if alias and (alias in args or f"{alias}[]" in args):
-            name = alias
+        if alias is not None:
+            choices = alias.choices if isinstance(alias, AliasChoices) else (alias,)
+            for choice in choices:
+                if isinstance(choice, str) and (choice in args or f"{choice}[]" in args):
+                    name = choice
+                    break
 
         if field_spec.collects_list_values:
             values = collect_list_values(name)
