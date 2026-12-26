@@ -1,12 +1,11 @@
 from abc import abstractmethod
-from typing import TYPE_CHECKING, Any, Optional, Union
+from typing import Any, Optional, Union
 
 from fast_app.utils.serialisation import pascal_case_to_snake_case, serialise
 from fast_app.contracts.event import Event
+from fast_app.contracts.room import Room
+from fast_app.contracts.resource import Resource
 
-if TYPE_CHECKING:
-    from fast_app.contracts.room import Room
-    from fast_app.contracts.resource import Resource
 
 class BroadcastEvent(Event):
     """
