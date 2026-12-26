@@ -3,7 +3,15 @@ from __future__ import annotations
 import importlib
 import re
 import sys
-from typing import Callable, Iterable, Optional, TYPE_CHECKING
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Callable,
+    Iterable,
+    Optional,
+    get_args,
+    get_origin,
+)
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model as ModelBase
@@ -15,6 +23,8 @@ def get_model_base() -> type["ModelBase"]:
 
 
 def resolve_handler_annotation(handler: Callable[..., object], annotation: object) -> object:
+    if get_origin(annotation) is Annotated:
+        return get_args(annotation)[0]
     # Postponed annotations store class names as strings. Resolve simple names
     # without evaluating expressions or requiring unrelated hints to resolve.
     if isinstance(annotation, str):

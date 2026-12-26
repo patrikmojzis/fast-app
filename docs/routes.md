@@ -58,6 +58,8 @@ routes = [
 
 When you call `Route.group(prefix="/reports", routes=[...])`, all nested paths inherit the `/reports` prefix. Middleware declared on the group runs before route-specific middleware, and global middlewares such as `HandleExceptionsMiddleware` and `ResourceResponseMiddleware` are injected automatically when you register the routes.
 
+Evaluated `Annotated` parameters work for model and schema injection. For example, `item: Annotated[Item, "item"]` binds the same way as `item: Item`. For postponed annotations, use a simple class name.
+
 ## Resource routes
 
 `Route.resource("/lead", lead_controller)` maps five routes to async handlers in the [controller](controller.md).
