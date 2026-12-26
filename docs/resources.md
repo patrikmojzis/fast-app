@@ -41,6 +41,8 @@ async def show(stock: Stock):
     return StockResource(stock)
 ```
 
+To set a status or headers, return a Quart response tuple such as `return StockResource(stock), 201, {"Location": f"/stocks/{stock.id}"}`. FastApp converts the resource and Quart applies the status and headers.
+
 Pass a list of models to return multiple records: `return StockResource(await Stock.find({...}))`. The base class handles gathering each item’s `to_dict` concurrently.
 
 Resources provide an elegant, testable layer between domain models and API responses, making it easy to evolve your response structure without touching controllers.
