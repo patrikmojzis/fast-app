@@ -11,6 +11,7 @@ from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo import ReturnDocument
 from pymongo.results import UpdateResult
+from pymongo.errors import WriteError
 
 from fast_app.contracts.policy import Policy  # noqa: F401 - used for resolving forward refs in get_type_hints
 from fast_app.core.indexes import Index
@@ -599,7 +600,17 @@ class Model:
         if cls._transactional_fields is not None and kwargs.get("upsert"):
             raise ValueError("Upsert would bypass transactional fields")
         update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
-        await coll.update_many(final_query, update_data, **kwargs)
+        try:
+            await coll.update_many(final_query, update_data, **kwargs)
+        except WriteError as exc:
+            # Earlier documents may already have changed before a write failed.
+            try:
+                await bump_collection_version_async(cls.collection_name())
+            except Exception as cache_error:
+                raise exc from cache_error
+            finally:
+                ModelBatchCache.clear(cls)
+            raise
         await bump_collection_version_async(cls.collection_name())
         ModelBatchCache.clear(cls)
 
