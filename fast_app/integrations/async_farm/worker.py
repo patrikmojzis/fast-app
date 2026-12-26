@@ -7,6 +7,7 @@ import os
 import signal
 import sys
 import time
+import uuid
 from typing import Any, Optional, Set, List, Dict
 
 import aio_pika
@@ -111,7 +112,9 @@ class AsyncFarmWorker:
         self.worker_to_supervisor_exchange = await self.control_channel.declare_exchange(WORKER_TO_SUPERVISOR_EXCHANGE, ExchangeType.DIRECT, durable=True, auto_delete=True)
 
         self.supervisor_to_workers_exchange = await self.control_channel.declare_exchange(SUPERVISOR_TO_WORKERS_EXCHANGE, ExchangeType.FANOUT, durable=True)
-        self.worker_queue = await self.control_channel.declare_queue(f"async_farm.control.worker.{self.worker_id}", exclusive=True, auto_delete=True)
+        # Containers can share a PID and start the same second.
+        queue_name = f"async_farm.control.worker.{self.worker_id}.{uuid.uuid4().hex}"
+        self.worker_queue = await self.control_channel.declare_queue(queue_name, exclusive=True, auto_delete=True)
         await self.worker_queue.bind(self.supervisor_to_workers_exchange)
         await self.worker_queue.consume(self.on_control_message, no_ack=True)
 
