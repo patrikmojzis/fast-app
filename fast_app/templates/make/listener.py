@@ -1,11 +1,7 @@
-from typing import TYPE_CHECKING
-from fast_app import EventListener
-
-if TYPE_CHECKING:
-    from fast_app import Event
+from fast_app import Event, EventListener
 
 
 class NewClass(EventListener):
 
-    async def handle(self, event: 'Event') -> None:
+    async def handle(self, event: Event) -> None:
         pass
