@@ -84,9 +84,13 @@ class Boto3Driver(StorageDriver):
             objects = [{"Key": self._key(k)} for k in keys]
             if len(objects) == 1:
                 self._client.delete_object(Bucket=self.bucket, Key=objects[0]["Key"])
-            else:
-                result = self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": objects})
-                return not result.get("Errors")
+                return True
+            for start in range(0, len(objects), 1000):
+                result = self._client.delete_objects(
+                    Bucket=self.bucket, Delete={"Objects": objects[start : start + 1000]}
+                )
+                if result.get("Errors"):
+                    return False
             return True
         except Exception:
             return False
