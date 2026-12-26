@@ -41,7 +41,9 @@ def setup_logging(log_file_name: str | None = None):
     root_logger.handlers.clear()
     
     # Create file handler
-    file_handler = logging.FileHandler(str(log_file), mode='a')
+    file_handler = logging.FileHandler(
+        str(log_file), mode="a", encoding="utf-8", errors="backslashreplace"
+    )
     file_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
     file_handler.setFormatter(file_formatter)
     root_logger.addHandler(file_handler)
