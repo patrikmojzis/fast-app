@@ -244,7 +244,7 @@ def _collect_declared_indexes_by_collection(
 def _normalise_value(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _normalise_value(value[key]) for key in sorted(value)}
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return [_normalise_value(item) for item in value]
     return value
 
