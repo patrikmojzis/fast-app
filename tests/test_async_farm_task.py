@@ -207,6 +207,26 @@ async def test_task_soft_timeout_cancels_and_acks() -> None:
     await asyncio.wait_for(wait_ack(), timeout=2.0)
     assert msg._acked is True
     assert soft_called['v'] is True
+    assert task.asyncio_task is not None and task.asyncio_task.cancelled()
+    assert task.status == "soft_timeout"
+
+
+@pytest.mark.asyncio
+async def test_cancelled_wrapper_stops_a_pending_hard_watchdog() -> None:
+    message = AsyncMock(body=_payload_for("tests.test_async_farm_task._slow", 1), headers={})
+    task = Task(message)
+    wrapper = asyncio.create_task(_slow(1))
+    task.hard_t = asyncio.create_task(asyncio.sleep(60))
+    wrapper.cancel()
+    await asyncio.gather(wrapper, return_exceptions=True)
+    assert wrapper.cancelled()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task._on_asyncio_task_done(wrapper)
+
+    await asyncio.wait_for(asyncio.gather(task.hard_t, return_exceptions=True), timeout=1)
+    assert task.hard_t.cancelled()
+    message.ack.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio
