@@ -78,6 +78,7 @@ class AsyncFarmSupervisor:
 
         # Latest task snapshots per worker (from on-demand requests)
         self.tasks_snapshots: Dict[str, List[Dict[str, object]]] = {}
+        self._snapshot_request_id: str | None = None
 
     def _forget_worker(self, worker_id: str) -> Optional[WorkerState]:
         self.tasks_snapshots.pop(worker_id, None)
@@ -209,6 +210,9 @@ class AsyncFarmSupervisor:
                            f"   Function: `{func_path}`",
                            f"   Logs:\n{logs}" if logs else "")
         elif payload.get("type") == "tasks_snapshot":
+            request_id = payload.get("request_id")
+            if self._snapshot_request_id and request_id not in (None, self._snapshot_request_id):
+                return
             worker_id = payload.get("worker_id")
             tasks = payload.get("tasks") or []
             if isinstance(worker_id, str) and worker_id in self.workers:
@@ -247,6 +251,8 @@ class AsyncFarmSupervisor:
     async def request_tasks_snapshot(self) -> str:
         import uuid
         request_id = uuid.uuid4().hex
+        self._snapshot_request_id = request_id
+        self.tasks_snapshots.clear()
         await self.publish_to_workers({
             "type": "tasks_snapshot_request",
             "request_id": request_id,
