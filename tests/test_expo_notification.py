@@ -28,3 +28,12 @@ def test_expo_closes_session_after_delivery(
 
     client.assert_called_once_with(session=session)
     close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("data", [None, {"screen": "home"}])
+def test_expo_accepts_optional_data(data: dict | None, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = Mock()
+    monkeypatch.setattr("exponent_server_sdk.PushClient", client)
+    expo.send_via_push_notification("token", "subject", "body", data=data)
+    message = client.return_value.publish.call_args.args[0]
+    assert message.data == data
