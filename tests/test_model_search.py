@@ -63,6 +63,15 @@ class NonTextSearchProbe(Model):
         return [{"data": [], "count": []}]
 
 
+def test_no_match_search_filters_are_independent() -> None:
+    first = build_search_query_from_string("alice", [])
+    second = build_search_query_from_string("bob")
+
+    assert first == second == MATCH_NOTHING_QUERY
+    assert first is not second
+    assert first["$expr"]["$eq"] is not second["$expr"]["$eq"]
+
+
 def test_build_search_query_from_string_removes_redundant_wildcards():
     query = build_search_query_from_string("alice", ["title"])
 

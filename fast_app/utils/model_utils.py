@@ -1,4 +1,5 @@
 import re
+from copy import deepcopy
 
 MAX_SEARCH_TOKENS = 8
 MIN_TEXT_SEARCH_TOKEN_LENGTH = 2
@@ -65,14 +66,16 @@ def _iter_search_tokens(query: str):
                 return
 
 
-def build_search_query_from_string(query: str, search_fields: list[str] = None) -> dict:
+def build_search_query_from_string(
+    query: str, search_fields: list[str] | None = None
+) -> dict:
     normalized_fields = [field for field in (search_fields or []) if field]
     words = list(_iter_search_tokens(query))
 
     if not words:
         return {}
     if not normalized_fields:
-        return MATCH_NOTHING_QUERY
+        return deepcopy(MATCH_NOTHING_QUERY)
 
     word_conditions = []
     for word in words:
