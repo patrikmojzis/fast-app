@@ -548,7 +548,7 @@ class MongoCommand(CommandBase):
         for value, width in zip(values, widths, strict=True):
             cell = value
             if len(cell) > width:
-                cell = f"{cell[: max(width - 1, 0)]}..."
+                cell = cell[:max(width - 3, 0)] + "..."[:width]
             cells.append(cell.ljust(width))
         return " ".join(cells)
 
