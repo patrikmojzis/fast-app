@@ -1,6 +1,7 @@
 import asyncio
 import os
 import shutil
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, IO, List, Optional, Union
@@ -70,21 +71,19 @@ class DiskDriver(StorageDriver):
             return False
 
     async def copy(self, source: str, destination: str) -> bool:
-        try:
-            src = self._full(self._secure(source))
-            dst = self._full(self._secure(destination))
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            return True
-        except Exception:
-            return False
+        return await asyncio.to_thread(self._transfer, source, destination, shutil.copy2)
 
     async def move(self, source: str, destination: str) -> bool:
+        return await asyncio.to_thread(self._transfer, source, destination, shutil.move)
+
+    def _transfer(
+        self, source: str, destination: str, operation: Callable[[Path, Path], object]
+    ) -> bool:
         try:
             src = self._full(self._secure(source))
             dst = self._full(self._secure(destination))
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(src, dst)
+            operation(src, dst)
             return True
         except Exception:
             return False
