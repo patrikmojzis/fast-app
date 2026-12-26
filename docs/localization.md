@@ -33,6 +33,7 @@ with use_locale("sk"):
 
 t = translator(prefix="notifications.order_attachment_uploaded", locale="sk")
 subject = t("subject")
+english_subject = t("subject", locale_override="en")  # Only this call uses English.
 ```
 - `__()` looks up the key using dot notation, applies the parameters with `str.format`, and falls back to the key (or `default=`) when nothing is found.
 - Passing `locale="es"` lets me force a one-off translation without touching the global context.

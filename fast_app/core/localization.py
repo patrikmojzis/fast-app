@@ -21,7 +21,7 @@ import json
 import os
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Callable, Dict, Any, Iterator, Optional
+from typing import Dict, Any, Iterator, Optional, Protocol
 
 from fast_app.core.context import define_key, context
 
@@ -123,7 +123,17 @@ def use_locale(locale: str) -> Iterator[None]:
         set_locale(previous_locale)
 
 
-def translator(*, prefix: Optional[str] = None, locale: Optional[str] = None) -> Callable[..., str]:
+class _Translator(Protocol):
+    def __call__(
+        self,
+        key: str,
+        parameters: Optional[Dict[str, Any]] = None,
+        default: Optional[str] = None,
+        locale_override: Optional[str] = None,
+    ) -> str: ...
+
+
+def translator(*, prefix: Optional[str] = None, locale: Optional[str] = None) -> _Translator:
     """Create a translator bound to an optional key prefix and locale."""
     normalized_prefix = prefix.strip(".") if prefix else None
 
