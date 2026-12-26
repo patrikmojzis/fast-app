@@ -257,15 +257,13 @@ def _get_query_field_specs(schema: type[BaseModel]) -> tuple[QueryFieldSpec, ...
     )
 
 
-def _get_scalar_query_value(args, field_name: str) -> tuple[bool, Any]:
+def _get_scalar_query_value(args: Mapping[str, str], field_name: str) -> tuple[bool, str | None]:
     if field_name in args:
         return True, args.get(field_name)
 
     bracket_name = f"{field_name}[]"
     if bracket_name in args:
-        list_values = args.getlist(bracket_name)
-        if list_values:
-            return True, list_values[0]
+        return True, args.get(bracket_name)
 
     return False, None
 
