@@ -556,8 +556,10 @@ class Model:
         coll = await cls.collection_cls()
         final_query = await cls.query_modifier(query, "delete_many", cls.collection_name())
         await coll.delete_many(final_query, **kwargs)
-        await bump_collection_version_async(cls.collection_name())
-        ModelBatchCache.clear(cls)
+        try:
+            await bump_collection_version_async(cls.collection_name())
+        finally:
+            ModelBatchCache.clear(cls)
 
     async def delete(self) -> None:
         await self._notify_observer('on_deleting')
@@ -565,9 +567,11 @@ class Model:
         query = await self.query_modifier({'_id': self._id}, "delete", self.collection_name())
         result = await coll.delete_one(query)
         deleted = result.acknowledged and result.deleted_count > 0
-        if deleted or not result.acknowledged:
-            await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
+        try:
+            if deleted or not result.acknowledged:
+                await bump_collection_version_async(self.collection_name())
+        finally:
+            ModelBatchCache.clear(self.__class__)
         if deleted:
             await self._notify_observer('on_deleted')
 
