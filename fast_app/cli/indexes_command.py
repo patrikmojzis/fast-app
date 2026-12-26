@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import sys
 from pathlib import Path
 
 from fast_app.database.mongo import get_db
@@ -99,6 +100,13 @@ class IndexesCommand(CommandBase):
     async def _sync(self, args: argparse.Namespace) -> None:
         plan = await self._load_plan(args.path)
         self._print_plan(plan, verbose=args.verbose)
+
+        if any(collection.changed for collection in plan.collections):
+            print(
+                "Warning: changed indexes are dropped before their replacements are built. "
+                "A failed rebuild leaves the old index missing.",
+                file=sys.stderr,
+            )
 
         if args.dry_run:
             if any(
