@@ -14,7 +14,7 @@ from typing import Callable, Optional, Any
 from fast_app.contracts.seeder import Seeder
 from fast_app.utils.file_utils import resolve_cli_path
 from fast_app.utils.serialisation import pascal_case_to_snake_case
-from .command_base import CommandBase, _ensure_project_path_on_syspath
+from .command_base import CommandBase, _await_result, _ensure_project_path_on_syspath
 
 
 class SeedCommand(CommandBase):
@@ -65,8 +65,8 @@ class SeedCommand(CommandBase):
         if runner is not None:
             try:
                 result = runner()
-                if inspect.iscoroutine(result):
-                    asyncio.run(result)
+                if inspect.isawaitable(result):
+                    asyncio.run(_await_result(result))
                 print(f"✅ Seeder executed: {seeder_name}")
             except Exception as exc:  # noqa: BLE001
                 self._fail(f"Seeder failed: {exc}")
