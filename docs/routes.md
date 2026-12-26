@@ -56,7 +56,7 @@ routes = [
 ]
 ```
 
-When you call `Route.group(prefix="/reports", routes=[...])`, all nested paths inherit the `/reports` prefix. Middleware declared on the group runs before route-specific middleware, and global middlewares such as `HandleExceptionsMiddleware` and `ResourceResponseMiddleware` are injected automatically when you register the routes.
+When you call `Route.group(prefix="/reports", routes=[...])`, all nested paths inherit the `/reports` prefix. Middleware runs by phase first. Within a phase, outer groups run before inner groups and then the route itself, in declaration order. A route’s `pre_binding` middleware therefore runs before a group’s default middleware.
 
 ## Resource routes
 
@@ -108,7 +108,14 @@ if __name__ == "__main__":
     app.run()
 ```
 
-`register_routes` injects middleware in the following order: `HandleExceptionsMiddleware`, user `pre_binding` middlewares, `ModelBindingMiddleware`, user `pre_validation` middlewares, `SchemaValidationMiddleware`, user default/post-validation middlewares, and finally `ResourceResponseMiddleware`. Use `phase = "pre_binding"` for authentication or request-context middleware that must reject before model resolution; keep model-dependent middleware such as `AuthorizeMiddleware("update", "post")` and `BelongsToMiddleware(...)` in `pre_validation`.
+The request passes through these layers in order.
+
+1. `HandleExceptionsMiddleware` and `ModelBatchCacheMiddleware` wrap the request.
+2. User `pre_binding` middleware runs before `ModelBindingMiddleware`.
+3. User `pre_validation` middleware runs before `SchemaValidationMiddleware`.
+4. Default or `post_validation` middleware runs before `ResourceResponseMiddleware` and the handler.
+
+Use `phase = "pre_binding"` for middleware that needs the raw route parameters. Model-dependent middleware such as `AuthorizeMiddleware("update", "post")` and `BelongsToMiddleware(...)` belongs in `pre_validation`.
 
 ## Recommended project structure
 
