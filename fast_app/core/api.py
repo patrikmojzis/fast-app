@@ -239,7 +239,7 @@ class QueryFieldSpec(NamedTuple):
     alias: str | None = None
 
 
-@lru_cache(maxsize=None)
+@lru_cache
 def _get_query_field_specs(schema: type[BaseModel]) -> tuple[QueryFieldSpec, ...]:
     # Schema field layouts are stable per class, so cache their list/scalar shape.
     use_alias = schema.model_config.get("validate_by_alias", True)
