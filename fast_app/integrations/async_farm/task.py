@@ -169,8 +169,12 @@ class Task:
             self._captured = self._captured[-self._captured_max_entries :]
 
     def get_captured_text(self, max_chars: int = 1024000) -> str:
+        if max_chars <= 0:
+            return ""
+
         parts: List[str] = []
-        for e in self._captured:
+        length = 0
+        for e in reversed(self._captured):
             ts = time.strftime("%H:%M:%S", time.localtime(float(e.get("ts", time.time()))))
             if e.get("kind") == "log":
                 level = e.get("level", "INFO")
@@ -178,10 +182,10 @@ class Task:
                 parts.append(f"[{ts}] {level:<7} {logger_name}: {e.get('text','')}")
             else:
                 parts.append(f"[{ts}] {e.get('kind')}: {e.get('text','')}")
-        text = "\n".join(parts)
-        if len(text) > max_chars:
-            return text[-max_chars:]
-        return text
+            length += len(parts[-1]) + (1 if len(parts) > 1 else 0)
+            if length >= max_chars:
+                break
+        return "\n".join(reversed(parts))[-max_chars:]
 
     def to_snapshot(self, *, include_logs: bool = True, max_chars: int = 1024000) -> Dict[str, Any]:
         started_at = self.started_at
