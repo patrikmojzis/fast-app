@@ -54,7 +54,8 @@ class DiskDriver(StorageDriver):
             file_path.write_bytes(content)
         else:
             with open(file_path, "wb") as f:
-                shutil.copyfileobj(content, f)
+                while chunk := content.read(64 * 1024):
+                    f.write(chunk.encode("utf-8") if isinstance(chunk, str) else chunk)
 
         return secure
 
