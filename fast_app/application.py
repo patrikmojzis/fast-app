@@ -71,6 +71,8 @@ class Application:
     def get_serialiser_for_value(self, value: Any) -> Optional[Callable[[Any], Any]]:
         """Find the most specific custom serialiser handling the provided value."""
         value_type = type(value)
+        if not self._serialisers:
+            return None
         for serialiser_type, handler in self._serialisers.items():
             if issubclass(value_type, serialiser_type):
                 return handler
