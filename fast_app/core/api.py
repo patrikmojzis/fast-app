@@ -3,24 +3,16 @@ import os
 from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any, Optional, Literal, TypeVar, NamedTuple
-from typing import TYPE_CHECKING
 
 from fast_validation import ValidationRuleException, Schema
 from pydantic import ValidationError, BaseModel, Field
 from quart import request, has_request_context, g
 
+from fast_app import contracts
 from fast_app.exceptions.common_exceptions import AppException
 from fast_app.exceptions.http_exceptions import UnprocessableEntityException
 from fast_app.utils.api_utils import is_list_type, collect_list_values
 from fast_app.utils.env_utils import env_bool
-
-if TYPE_CHECKING:
-    pass
-
-
-if TYPE_CHECKING:
-    from fast_app.contracts.model import Model
-    from fast_app.contracts.resource import Resource
 
 S = TypeVar("S", bound=BaseModel)
 FilterInput = BaseModel | Mapping[str, Any]
@@ -103,7 +95,7 @@ def _build_sort_query(list_query: ListQuery, default_sort: Optional[list[tuple[s
     return [('_id', -1)]
 
 
-async def search_paginated(model: type['Model'], resource: type['Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
+async def search_paginated(model: type['contracts.Model'], resource: type['contracts.Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
     base_filter = _normalize_filter(filter)
 
     params = await validate_query(SearchQuery)
@@ -123,7 +115,7 @@ async def search_paginated(model: type['Model'], resource: type['Resource'], *, 
         "data": await resource(res["data"]).dump(),
     }
 
-async def list_paginated(model: type['Model'], resource: type['Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
+async def list_paginated(model: type['contracts.Model'], resource: type['contracts.Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
     base_filter = _normalize_filter(filter)
 
     params = await validate_query(ListQuery)
@@ -149,7 +141,7 @@ async def list_paginated(model: type['Model'], resource: type['Resource'], *, fi
         'data': await resource(result).dump(),
     }
 
-async def paginate(model: type['Model'], resource: type['Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
+async def paginate(model: type['contracts.Model'], resource: type['contracts.Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
     if request.args.get('search'):
         return await search_paginated(model, resource, filter=filter, sort=sort)
     else:
