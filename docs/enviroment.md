@@ -1,11 +1,13 @@
 ## Environment configuration (.env)
 
-This project reads configuration from environment variables. For local development, use `.env.debug`. For production or generic usage, use `.env` or your platform's environment manager. Docker uses `.env.docker` with `docker-compose.yml`.
+FastApp reads environment variables. Files loaded by `configure_env()` override existing values with the same names.
 
 ### How env files are loaded
-- Local dev: `ENV=debug` causes the loader to try `.env.debug` first, then `.env` (`fast_app/utils/env_utils.configure_env`).
-- Non‑debug or explicit file: you can pass an explicit file to the loader; otherwise rely on real environment variables.
-- Debug mode effects: extra console logging and more verbose HTTP error output.
+
+- With `ENV=prod` already set, FastApp tries `.env.prod`. If that file is missing, it keeps the process environment and skips `.env`. The same rule applies to other values of `ENV`.
+- With no `ENV` set, FastApp tries `.env.debug`. It then loads `.env` only if `ENV` is still unset. Put `ENV=debug` in your local file to stop there.
+- `configure_env("custom.env")` loads just that file. During application startup, FastApp loads the environment once before importing `app.app_config`, then applies any configured `env_file_name`.
+- Debug mode enables console logging and more verbose HTTP errors.
 
 Minimal required to run the app (without Docker):
 ```env
@@ -17,14 +19,15 @@ SECRET_KEY=change-me
 Optionally set:
 ```env
 DB_NAME=fast-app         # defaults to "db"
-LOG_LEVEL=DEBUG          # defaults to INFO
+LOG_LEVEL=INFO           # defaults to DEBUG
 ```
 
 ### Variables by area
 
 #### Application and logging
 - `ENV` (debug|test|prod): controls debug behaviors (console logging, verbose errors). Default: `debug` in loader logic.
-- `LOG_LEVEL` (CRITICAL|ERROR|WARNING|INFO|DEBUG|NOTSET): root logger level. Default: `INFO`.
+- `LOG_LEVEL` (CRITICAL|ERROR|WARNING|INFO|DEBUG|NOTSET): root logger level. Defaults to `DEBUG`.
+- `LOG_FILE_NAME` selects the file under `log/` and defaults to `app.log`. A `log_file_name` in `app.app_config` takes precedence.
 - `TRUST_PROXY_HEADERS` (optional): Default `false`. When `true`, `get_client_ip()` trusts `X-Forwarded-For` / `X-Real-IP`; enable this only behind a trusted reverse proxy that rewrites those headers.
 - Localization:
   - `LOCALE_DEFAULT` (default `en`)
@@ -143,9 +146,9 @@ Docker (`.env.docker`):
 APP_NAME=fast_app
 MAP_ASGI_PORT=8000
 
-# App/runtime variables are also read inside containers via env_file
-# e.g., MONGO_URI, SECRET_KEY, etc.
 ```
+
+Compose uses these values to fill in the Compose file. To pass runtime settings such as `MONGO_URI` and `SECRET_KEY` to containers, configure `environment` or `env_file` on the `asgi`, `scheduler` and `async_farm` services. The starter file does not inject `.env.docker` automatically.
 
 ### Notes
 - Keep secrets like `SECRET_KEY`, credentials, and webhooks out of version control.
