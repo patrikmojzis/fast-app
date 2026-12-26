@@ -109,6 +109,7 @@ class _MongoShapeInfo:
     equality_fields: tuple[str, ...]
     range_fields: tuple[str, ...]
     sort_fields: tuple[tuple[str, int], ...]
+    has_branches: bool
 
 
 @dataclass(slots=True)
@@ -1006,24 +1007,25 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
     range_fields: list[str] = []
     sort_fields: list[tuple[str, int]] = []
     stage_names: list[str] = []
+    branches: list[str] = []
 
     if normalized_operation == "find":
-        equality_fields, range_fields = _classify_filter_fields(command.get("filter"))
+        equality_fields, range_fields = _classify_filter_fields(command.get("filter"), branches)
         sort_fields = _extract_sort_fields(command.get("sort"))
     elif normalized_operation == "aggregate":
-        equality_fields, range_fields, sort_fields, stage_names = _extract_pipeline_shape(command.get("pipeline"))
+        equality_fields, range_fields, sort_fields, stage_names = _extract_pipeline_shape(command.get("pipeline"), branches)
     elif normalized_operation in {"count", "distinct"}:
-        equality_fields, range_fields = _classify_filter_fields(command.get("query"))
+        equality_fields, range_fields = _classify_filter_fields(command.get("query"), branches)
     elif normalized_operation == "update":
         updates = command.get("updates")
         if isinstance(updates, list) and updates:
-            equality_fields, range_fields = _classify_filter_fields((updates[0] or {}).get("q"))
+            equality_fields, range_fields = _classify_filter_fields((updates[0] or {}).get("q"), branches)
     elif normalized_operation == "delete":
         deletes = command.get("deletes")
         if isinstance(deletes, list) and deletes:
-            equality_fields, range_fields = _classify_filter_fields((deletes[0] or {}).get("q"))
+            equality_fields, range_fields = _classify_filter_fields((deletes[0] or {}).get("q"), branches)
     elif normalized_operation == "query":
-        equality_fields, range_fields = _classify_filter_fields(command)
+        equality_fields, range_fields = _classify_filter_fields(command, branches)
         sort_fields = _extract_sort_fields(command.get("orderby"))
 
     label = _build_shape_label(
@@ -1032,8 +1034,11 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
         sort_fields=sort_fields,
         stage_names=stage_names,
     )
+    if branches:
+        label += " logic=" + ",".join(branches)
     return _MongoShapeInfo(
         label=label,
+        has_branches=bool(branches),
         equality_fields=tuple(equality_fields),
         range_fields=tuple(range_fields),
         sort_fields=tuple(sort_fields),
@@ -1063,7 +1068,7 @@ def _build_shape_label(
     return " ".join(parts)
 
 
-def _classify_filter_fields(value: Any) -> tuple[list[str], list[str]]:
+def _classify_filter_fields(value: Any, branches: list[str]) -> tuple[list[str], list[str]]:
     equality_fields: list[str] = []
     range_fields: list[str] = []
 
@@ -1072,6 +1077,8 @@ def _classify_filter_fields(value: Any) -> tuple[list[str], list[str]]:
             return
         for key, operand in document.items():
             if key in LOGICAL_OPERATORS and isinstance(operand, list):
+                if key in {"$or", "$nor"}:
+                    _append_unique(branches, key)
                 for branch in operand:
                     visit(branch)
                 continue
@@ -1113,7 +1120,9 @@ def _extract_sort_fields(value: Any) -> list[tuple[str, int]]:
     return fields
 
 
-def _extract_pipeline_shape(value: Any) -> tuple[list[str], list[str], list[tuple[str, int]], list[str]]:
+def _extract_pipeline_shape(
+    value: Any, branches: list[str],
+) -> tuple[list[str], list[str], list[tuple[str, int]], list[str]]:
     if not isinstance(value, list):
         return [], [], [], []
 
@@ -1129,7 +1138,7 @@ def _extract_pipeline_shape(value: Any) -> tuple[list[str], list[str], list[tupl
         stage_names.append(str(stage_name))
 
         if stage_name == "$match":
-            eq_fields, range_stage_fields = _classify_filter_fields(stage_value)
+            eq_fields, range_stage_fields = _classify_filter_fields(stage_value, branches)
             _extend_unique(equality_fields, eq_fields)
             _extend_unique(range_fields, range_stage_fields)
             continue
@@ -1191,6 +1200,8 @@ def _build_index_suggestion(
     list[MongoIndexKey],
     str | None,
 ]:
+    if shape_info.has_branches:
+        return [], None, None, [], "Inspect logical branches individually"
     if "_id" in shape_info.equality_fields:
         return [], None, None, [MongoIndexKey(field="_id", direction=1)], "Covered by _id lookup"
 
