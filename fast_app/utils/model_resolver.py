@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import re
+import types
 import sys
 from typing import Callable, Iterable, Optional, TYPE_CHECKING
 
@@ -18,7 +19,17 @@ def resolve_handler_annotation(handler: Callable[..., object], annotation: objec
     # Postponed annotations store class names as strings. Resolve simple names
     # without evaluating expressions or requiring unrelated hints to resolve.
     if isinstance(annotation, str):
-        return getattr(handler, "__globals__", {}).get(annotation, annotation)
+        namespace = getattr(handler, "__globals__", {})
+        if "." not in annotation:
+            return namespace.get(annotation, annotation)
+
+        name, *attributes = annotation.split(".")
+        value = namespace.get(name)
+        for attribute in attributes:
+            if not isinstance(value, types.ModuleType) or not attribute.isidentifier():
+                return annotation
+            value = vars(value).get(attribute, annotation)
+        return value
     return annotation
 
 
