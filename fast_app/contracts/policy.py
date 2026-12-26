@@ -1,12 +1,12 @@
 from abc import ABC
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
-if TYPE_CHECKING:
-    from fast_app import Model
+from fast_app import contracts
+
 
 class Policy(ABC):
     
-    async def before(self, ability: str, authorizable: 'Model') -> Optional[bool]:
+    async def before(self, ability: str, authorizable: 'contracts.Model') -> Optional[bool]:
         """
         Called before any policy method. If returns True, grants access.
         If returns False, denies access. If returns None, continues to policy method.
