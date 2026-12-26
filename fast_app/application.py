@@ -1,11 +1,9 @@
 import logging
-from typing import Any, Callable, Dict, List, Mapping, Optional, Type, TYPE_CHECKING
+from typing import Any, Callable, Dict, List, Mapping, Optional, Type
 
+from fast_app.contracts.event import Event
+from fast_app.contracts.event_listener import EventListener
 from fast_app.decorators.singleton_decorator import singleton
-
-if TYPE_CHECKING:
-    from fast_app import Event
-    from fast_app import EventListener
 
 
 @singleton

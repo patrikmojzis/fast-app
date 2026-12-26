@@ -1,11 +1,9 @@
 import logging
-from typing import TYPE_CHECKING, List, Type, Tuple, Optional
+from typing import List, Type, Tuple, Optional
 
 from fast_app.application import Application
-
-if TYPE_CHECKING:
-    from fast_app.contracts.event import Event
-    from fast_app.contracts.event_listener import EventListener
+from fast_app.contracts.event import Event
+from fast_app.contracts.event_listener import EventListener
 
 
 def get_event_listeners(event: 'Event') -> Tuple[Optional[List[Type['EventListener']]], str]:
