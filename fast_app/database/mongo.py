@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from typing import Optional
@@ -14,7 +15,7 @@ from fast_app.utils.mongo_utils import (
 mongo: Optional[AsyncIOMotorClient] = None
 db: Optional[AsyncIOMotorDatabase] = None
 
-async def setup_mongo():
+async def setup_mongo() -> None:
     global mongo, db
     # Get environment variables
     db_name = os.getenv('DB_NAME', 'db') if not os.getenv('TEST_ENV') else os.getenv('TEST_DB_NAME', 'test_db')
@@ -23,17 +24,23 @@ async def setup_mongo():
         raise EnvMissingException("MONGO_URI")
         
     # Connect to MongoDB with DatabaseCacheFlusher attached
-    mongo = AsyncIOMotorClient(
+    client: AsyncIOMotorClient = AsyncIOMotorClient(
         os.getenv('MONGO_URI'),
         event_listeners=[DatabaseCacheFlusher()],
         tz_aware=True,
     )
-    db = mongo[db_name]
+    try:
+        database = client[db_name]
+        await maybe_start_change_stream_watcher(database)
+    except (Exception, asyncio.CancelledError):
+        try:
+            client.close()
+        except Exception:
+            logging.exception("Mongo client close failed after setup error")
+        raise
 
+    mongo, db = client, database
     logging.debug(f"Connected to MongoDB database: {db_name}")
-
-    # Optionally start DB change streams watcher for cross-process cache invalidation
-    await maybe_start_change_stream_watcher(db)
 
 
 async def get_mongo():
