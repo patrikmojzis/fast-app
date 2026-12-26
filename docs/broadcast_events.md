@@ -36,7 +36,7 @@ class UpdateChat(BroadcastEvent):
 
 Key methods:
 
-- `broadcast_on()` — return a room string, a `Room` instance, or a list of either. The helper `fast_app.utils.broadcast_utils.get_broadcast_ons` normalizes to `{room, namespace}` pairs.
+- `broadcast_on()` — return a room string, a `Room` instance, or a list of either. `get_broadcast_ons()` returns `{"room": name}` for a string and includes `"namespace"` for a `Room` instance.
 - `broadcast_when()` — override to conditionally skip broadcasting; default returns `True`.
 - `broadcast_as()` — transform the payload. Returning a Resource automatically serializes through `Resource.dump()`; Pydantic models (`model_dump`) are supported as well.
 
