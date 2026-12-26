@@ -143,8 +143,9 @@ class _ContextStore:
         - When `include_defaults` is True, include keys even if at default.
         """
         out: Dict[str, Any] = {}
-        for name, var in self._vars.items():
-            sentinel = object()
+        sentinel = object()
+        # A pickle hook can read a new key and register another ContextVar.
+        for name, var in tuple(self._vars.items()):
             val = var.get(sentinel)
             if val is sentinel:
                 # No value set; fall back to explicit default if requested
