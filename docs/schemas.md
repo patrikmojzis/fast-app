@@ -7,18 +7,25 @@ Schemas describe and validate incoming payloads. They are thin wrappers around P
 Scaffold a schema with the CLI. Naming convention mirrors controllers and routes.
 
 ```bash
-fast-app make schema Lead
+fast-app make schema LeadSchema
 ```
 
-The generator creates `app/http_files/schemas/lead.py` containing a `LeadSchema` stub:
+This creates `app/http_files/schemas/lead_schema.py` with `LeadSchema` and `LeadPartialSchema`. The generated `LeadController` imports both classes from that module. Add the fields to `LeadSchema` and keep the partial schema for updates.
 
 ```python
-from fast_app import Schema
+from fast_validation import from_schema
 from pydantic import Field
+
+from fast_app import Schema
 
 
 class LeadSchema(Schema):
     name: str = Field(..., max_length=120)
+
+
+@from_schema(LeadSchema, partial=True)
+class LeadPartialSchema(Schema):
+    pass
 ```
 
 Keep schemas under `app/http_files/schemas/` so controllers and request handlers can import them easily.
