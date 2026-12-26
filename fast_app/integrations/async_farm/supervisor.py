@@ -249,6 +249,7 @@ class AsyncFarmSupervisor:
         request_id = uuid.uuid4().hex
         await self.publish_to_workers({
             "type": "tasks_snapshot_request",
+            "supervisor_id": self.supervisor_id,
             "request_id": request_id,
         })
         return request_id
