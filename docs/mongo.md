@@ -303,6 +303,7 @@ The profiler intentionally avoids noisy or misleading suggestions.
 It suppresses:
 
 - `_id` lookups
+- filters with `$or` or `$nor` branches. Inspect these in `explain()` before choosing an index. Each [`$or` clause](https://www.mongodb.com/docs/manual/reference/operator/query/or/) can use its own index.
 - candidates already covered by an existing index prefix
 - weak suggestions where the observed scan behavior is not bad enough
 
