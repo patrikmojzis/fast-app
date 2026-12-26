@@ -5,7 +5,7 @@ import requests
 
 # Basic arguments. You should extend this function with the push features you
 # want to use, or simply pass in a `PushMessage` object.
-def send_via_push_notification(push_token: str, title: str, body: str, data: dict = None):
+def send_via_push_notification(push_token: str, title: str, body: str, data: dict | None = None):
     """
     Send a push notification to a user via Expo.
 
@@ -13,7 +13,7 @@ def send_via_push_notification(push_token: str, title: str, body: str, data: dic
         push_token (str): The push token of the user to send the notification to.
         title (str): The title of the notification.
         body (str): The body of the notification.
-        data (dict): The data to send with the notification.
+        data (dict | None): Optional data to include in the notification.
 
     Raises:
         exponent_server_sdk.PushServerError: If the push notification fails.
