@@ -436,20 +436,16 @@ class Model:
                     }
                 })
         
-        # After collecting all matches, remove duplicates before pagination
-        # Use $group with _id to keep only unique documents
-        pipeline.append({
-            "$group": {
-                "_id": "$_id",
-                "doc": {"$first": "$$ROOT"}
-            }
-        })
-        
-        # Replace root with the deduplicated document
-        pipeline.append({
-            "$replaceRoot": {"newRoot": "$doc"}
-        })
-        
+        # A document can match directly and through one or more relations.
+        if any("$unionWith" in stage for stage in pipeline):
+            pipeline.append({
+                "$group": {
+                    "_id": "$_id",
+                    "doc": {"$first": "$$ROOT"}
+                }
+            })
+            pipeline.append({"$replaceRoot": {"newRoot": "$doc"}})
+
         # Apply sort if provided, or default to _id for deterministic ordering
         user_sort = None
         if sort:
