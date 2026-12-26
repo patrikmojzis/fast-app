@@ -23,7 +23,8 @@ def serialise(val):
     if isinstance(val, datetime):
         return val.isoformat()
     app = _get_application()
-    if custom := app.get_serialiser_for_value(val):
+    custom = app.get_serialiser_for_value(val)
+    if custom is not None:
         return custom(val)
     # insert serialisation here <start>
 
