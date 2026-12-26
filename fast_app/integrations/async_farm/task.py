@@ -239,7 +239,7 @@ class Task:
         kwargs = pickle.loads(kwargs_pickled) if kwargs_pickled else {}
         return args, kwargs
 
-    def _start_timeouts(self):
+    def _start_timeouts(self) -> None:
         async def soft_timeout() -> None:
             if self.soft_timeout_s <= 0:
                 return
@@ -250,12 +250,13 @@ class Task:
 
             if self.asyncio_task and not self.asyncio_task.done():
                 self.status = "soft_timeout"
-                if self.on_soft_timeout:
-                    await self.on_soft_timeout(self)
-                logging.error(f"[WORKER TASK] Soft timeout reached for {self.func_path} ({self.soft_timeout_s}s)")
-                # Cancel the asyncio Task wrapper; actual work may still be running in a thread
-                # Hard-timeout watchdog remains responsible for finalization
-                self.asyncio_task.cancel()
+                try:
+                    if self.on_soft_timeout:
+                        await self.on_soft_timeout(self)
+                finally:
+                    # Cancelling the wrapper cannot stop work already running in a thread.
+                    self.asyncio_task.cancel()
+                    logging.error(f"[WORKER TASK] Soft timeout reached for {self.func_path} ({self.soft_timeout_s}s)")
 
         async def hard_timeout() -> None:
             if self.hard_timeout_s <= 0:
