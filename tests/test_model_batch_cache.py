@@ -770,3 +770,24 @@ async def test_read_after_clear_skips_invalidated_fetch(first_outcome: str) -> N
     assert repeated is fresh
     assert await PausedParent.find_by_id(oid) is fresh
     assert calls == [{"_id": {"$in": [oid]}}] * 2
+
+
+@pytest.mark.asyncio
+async def test_batch_shares_both_hits_and_misses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hit, miss = ObjectId(), ObjectId()
+    item = Model(_id=hit)
+    queries: list[dict] = []
+
+    async def find(query: dict) -> list[Model]:
+        queries.append(query)
+        return [item]
+
+    monkeypatch.setattr(Model, "find", find)
+    with ModelBatchCache._request_scope():
+        keys: list[str | ObjectId] = [hit, miss, str(hit), miss]
+        results = await asyncio.gather(*(Model.find_by_id(key) for key in keys))
+        assert results == [item, None, item, None]
+        assert await Model.find_by_id(miss) is None
+        assert queries == [{"_id": {"$in": [hit, miss]}}]
