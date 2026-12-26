@@ -17,7 +17,12 @@ class Storage:
     @classmethod
     def register_driver(cls, name: str, driver_class: Type[StorageDriver]) -> None:
         """Register a driver class under a type name (e.g. 'disk', 'boto3', 'gcs')."""
+        if cls._driver_registry.get(name) is driver_class:
+            return
         cls._driver_registry[name] = driver_class
+        for disk, config in (cls._disks_config or {}).items():
+            if config.get("driver") == name:
+                cls._driver_instances.pop(disk, None)
     
     @classmethod
     def configure(cls, disks: Dict[str, Dict[str, Any]], default_disk: str = "local") -> None:
