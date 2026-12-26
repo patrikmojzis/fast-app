@@ -24,3 +24,33 @@ def test_write_filter_in_profile_report(op: str, command: dict[str, Any], operat
         )
         expected = [(operation, "filter=region")] if include_writes else []
         assert [(row.operation, row.shape) for row in report.findings] == expected
+
+
+@pytest.mark.parametrize(
+    ("op", "command"),
+    [
+        ("command", {"findAndModify": "orders", "query": {"region": 4}}),
+        ("update", {"q": {"region": 2}, "u": {"$set": {"state": "new"}}}),
+    ],
+)
+def test_sorted_writes_keep_their_sort_direction(op: str, command: dict[str, Any]) -> None:
+    docs = [
+        {
+            "ns": "db.orders",
+            "op": op,
+            "command": {**command, "sort": {"rank": direction}},
+            "planSummary": "COLLSCAN",
+            "docsExamined": 200,
+        }
+        for direction in (1, -1)
+    ]
+    report = build_profile_report(
+        docs, database="db", window_seconds=1, profiler_level=2, slowms=0,
+        sample_rate=1, include_writes=True, limit=3, sort="total-millis",
+    )
+    assert len(report.findings) == 2
+    assert {row.shape for row in report.findings} == {"filter=region sort=rank"}
+    assert {
+        tuple((key.field, key.direction) for key in row.suggested_index)
+        for row in report.findings
+    } == {(("region", 1), ("rank", 1)), (("region", 1), ("rank", -1))}

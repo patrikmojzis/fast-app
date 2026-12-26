@@ -1019,11 +1019,15 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
         equality_fields, range_fields, sort_fields, stage_names = _extract_pipeline_shape(command.get("pipeline"))
     elif normalized_operation in {"count", "distinct", "findandmodify"}:
         equality_fields, range_fields = _classify_filter_fields(command.get("query"))
+        if normalized_operation == "findandmodify":
+            sort_fields = _extract_sort_fields(command.get("sort"))
     elif normalized_operation in {"update", "delete", "remove"}:
         batch = command.get("updates" if normalized_operation == "update" else "deletes")
         write = batch[0] if isinstance(batch, list) and batch else command
         if isinstance(write, dict):
             equality_fields, range_fields = _classify_filter_fields(write.get("q"))
+            if normalized_operation == "update":
+                sort_fields = _extract_sort_fields(write.get("sort"))
     elif normalized_operation == "query":
         equality_fields, range_fields = _classify_filter_fields(command)
         sort_fields = _extract_sort_fields(command.get("orderby"))
