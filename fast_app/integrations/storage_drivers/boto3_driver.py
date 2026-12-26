@@ -100,6 +100,8 @@ class Boto3Driver(StorageDriver):
             return False
 
     async def move(self, source: str, destination: str) -> bool:
+        if self._key(source) == self._key(destination):
+            return await self.exists(source)
         if await self.copy(source, destination):
             return await self.delete(source)
         return False
