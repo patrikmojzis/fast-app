@@ -1,17 +1,14 @@
 import asyncio
-from typing import TYPE_CHECKING
 
+from fast_app import contracts
 from fast_app.utils.broadcast_utils import (
     transform_broadcast_data,
     get_broadcast_ons,
 )
 from fast_app.utils.socketio_mgr_singleton import get_sio_mgr
 
-if TYPE_CHECKING:
-    from fast_app.contracts.broadcast_event import BroadcastEvent
 
-
-async def broadcast(event: 'BroadcastEvent') -> bool:
+async def broadcast(event: 'contracts.BroadcastEvent') -> bool:
     """
     Broadcast an event on the configured rooms.
     
