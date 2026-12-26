@@ -4,6 +4,7 @@ import argparse
 import importlib
 import sys
 from abc import ABC, abstractmethod
+from collections.abc import Awaitable
 from pathlib import Path
 
 
@@ -12,6 +13,10 @@ def _ensure_project_path_on_syspath(project_path: Path) -> None:
     if project_str not in sys.path:
         sys.path.insert(0, project_str)
         importlib.invalidate_caches()
+
+
+async def _await_result(result: Awaitable[object]) -> None:
+    await result
 
 
 class CommandBase(ABC):
