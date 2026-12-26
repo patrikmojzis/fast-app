@@ -15,13 +15,14 @@ Notes:
 - Durations below 1 second are rejected.
 - Cron uses 5 fields: `minute hour day month weekday`.
 - Cron timezone defaults to `UTC` if not provided.
+- The default `identifier` combines the function’s module and qualified name. Give each independent schedule for the same function a distinct `identifier` so the jobs do not compete for a Redis lock. Keep those identifiers consistent across scheduler processes.
 
 ### Example
 ```python
 from fast_app.core.scheduler import run_scheduler
 import asyncio
 
-async def every_minute():
+async def refresh():
     ...
 
 async def at_midnight_utc():
@@ -31,8 +32,8 @@ async def weekend_midnight_prague():
     ...
 
 asyncio.run(run_scheduler([
-  {"run_every_s": 60, "function": every_minute},
-  {"run_every": "1h30m", "function": every_minute},
+  {"run_every_s": 60, "function": refresh, "identifier": "refresh-minute"},
+  {"run_every": "1h30m", "function": refresh, "identifier": "refresh-90m"},
   {"cron": "0 0 * * *", "function": at_midnight_utc},
   {"cron": "0 0 * * sat,sun", "timezone": "Europe/Prague", "function": weekend_midnight_prague},
 ]))
