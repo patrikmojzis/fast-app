@@ -1,18 +1,15 @@
 from abc import ABC
-from typing import TYPE_CHECKING
 
+from fast_app import contracts
 from fast_app.core.queue import queue
-
-if TYPE_CHECKING:
-    from fast_app import Model, NotificationChannel
 
 
 class Notification(ABC):
 
-    def via(self, notifiable: 'Model') -> list['NotificationChannel']:
+    def via(self, notifiable: 'contracts.Model') -> list['contracts.NotificationChannel']:
         return []
 
-    async def send(self, notifiable: 'Model'):
+    async def send(self, notifiable: 'contracts.Model'):
         for channel in self.via(notifiable):
             await queue(channel.send, notifiable, self)
 

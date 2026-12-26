@@ -1,11 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from fast_app import Model, Notification
+from fast_app import contracts
+
 
 class NotificationChannel(ABC):
     
     @abstractmethod
-    async def send(self, notifiable: 'Model', notification: 'Notification'):
+    async def send(self, notifiable: 'contracts.Model', notification: 'contracts.Notification'):
         pass
