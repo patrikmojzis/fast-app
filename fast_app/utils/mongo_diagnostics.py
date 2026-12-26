@@ -54,6 +54,11 @@ PROFILE_DOC_PROJECTION = {
     "ns": 1,
     "numYield": 1,
     "op": 1,
+    "originatingCommand.find": 1,
+    "originatingCommand.filter": 1,
+    "originatingCommand.sort": 1,
+    "originatingCommand.aggregate": 1,
+    "originatingCommand.pipeline": 1,
     "planSummary": 1,
     "query": 1,
     "ts": 1,
@@ -1002,6 +1007,15 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
         command = raw_doc.get("query") if isinstance(raw_doc.get("query"), dict) else {}
 
     normalized_operation = operation.lower()
+    if normalized_operation == "getmore":
+        original = raw_doc.get("originatingCommand")
+        if isinstance(original, dict):
+            command = original
+            if "find" in original:
+                normalized_operation = "find"
+            elif "aggregate" in original:
+                normalized_operation = "aggregate"
+
     equality_fields: list[str] = []
     range_fields: list[str] = []
     sort_fields: list[tuple[str, int]] = []
