@@ -115,12 +115,11 @@ def get_locale() -> str:
 @contextmanager
 def use_locale(locale: str) -> Iterator[None]:
     """Temporarily override the locale for the current task/request context."""
-    previous_locale = get_locale()
-    set_locale(locale)
+    token = context._set(_LocaleKey, locale)
     try:
         yield
     finally:
-        set_locale(previous_locale)
+        token.var.reset(token)
 
 
 def translator(*, prefix: Optional[str] = None, locale: Optional[str] = None) -> Callable[..., str]:
