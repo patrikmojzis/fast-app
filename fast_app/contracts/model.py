@@ -511,12 +511,12 @@ class Model:
     ) -> Optional[T]:
         final_query = await cls.query_modifier(query, "find_one", cls.collection_name())
         data = await cls.exec_find_one(final_query, **kwargs)
-        return cls(**data) if data else None
+        return cls(**data) if data is not None else None
 
     @classmethod
     async def find_or_fail(cls: type[T], query: builtins.dict[str, Any], **kwargs) -> T:
         instance = await cls.find_one(query, **kwargs)
-        if not instance:
+        if instance is None:
             raise ModelNotFoundException(cls.__name__)
         return instance
 
@@ -524,7 +524,7 @@ class Model:
     async def find_by_id_or_fail(cls: type[T], _id: str | ObjectId) -> T:
         object_id = ObjectId(_id) if isinstance(_id, str) else _id
         instance = await ModelBatchCache.load(cls, object_id)
-        if not instance:
+        if instance is None:
             raise ModelNotFoundException(cls.__name__)
         return instance
 
