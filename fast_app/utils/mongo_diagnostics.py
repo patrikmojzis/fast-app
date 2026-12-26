@@ -969,17 +969,17 @@ async def _collect_namespace_indexes(
             continue
         namespace_indexes[namespace] = [
             [
-                MongoIndexKey(field=str(field), direction=_normalize_index_direction(direction))
+                MongoIndexKey(field=str(field), direction=direction)
                 for field, direction in (index_doc.get("key") or {}).items()
             ]
             for index_doc in index_docs
             if isinstance(index_doc.get("key"), dict)
+            and not index_doc.get("hidden")
+            and "partialFilterExpression" not in index_doc
+            and not index_doc.get("sparse")
+            and all(value in (1, -1) for value in index_doc["key"].values())
         ]
     return namespace_indexes
-
-
-def _normalize_index_direction(value: Any) -> int:
-    return -1 if value == -1 else 1
 
 
 def _extract_operation_name(raw_doc: dict[str, Any]) -> str:
