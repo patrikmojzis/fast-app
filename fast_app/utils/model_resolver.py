@@ -36,7 +36,10 @@ def normalize_model_name(name: str) -> str:
     parts = [part for part in name.replace("-", "_").split("_") if part]
     if not parts:
         return name
-    return "".join(part.capitalize() for part in parts)
+    return "".join(
+        part.capitalize() if part.isupper() else part[0].upper() + part[1:]
+        for part in parts
+    )
 
 
 def to_snake_case(name: str) -> str:
