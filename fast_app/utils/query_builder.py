@@ -17,7 +17,7 @@ class QueryBuilder(Generic[TModel]):
         self.skip_value: int | str | None = None
         self._pending_coroutines: list[Awaitable[dict[str, Any]]] = []
 
-    async def __build_kwargs(self) -> dict[str, Any]:
+    def __build_kwargs(self) -> dict[str, Any]:
         """Build kwargs for the query"""
         kwargs: dict[str, Any] = {}
         if self.sort_options is not None:
@@ -32,14 +32,14 @@ class QueryBuilder(Generic[TModel]):
         """Execute the query and return results"""
         await self._apply_pending_coroutines()
         
-        return await self.model_class.find(self.query.copy(), **(await self.__build_kwargs()))
+        return await self.model_class.find(self.query.copy(), **self.__build_kwargs())
 
     async def find_one(self) -> TModel | None:
         """Execute the query and return a single result"""
         # Apply any pending coroutines
         await self._apply_pending_coroutines()
         
-        return await self.model_class.find_one(self.query.copy(), **(await self.__build_kwargs()))
+        return await self.model_class.find_one(self.query.copy(), **self.__build_kwargs())
         
     async def count(self) -> int:
         """Count matching documents"""
