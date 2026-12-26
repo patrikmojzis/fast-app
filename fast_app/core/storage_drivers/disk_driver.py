@@ -64,7 +64,7 @@ class DiskDriver(StorageDriver):
             for p in paths:
                 fp = self._full(self._secure(p))
                 if fp.exists():
-                    fp.unlink()
+                    fp.unlink(missing_ok=True)
             return True
         except Exception:
             return False
