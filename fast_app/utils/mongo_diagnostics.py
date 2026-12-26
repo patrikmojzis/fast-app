@@ -985,6 +985,9 @@ def _normalize_index_direction(value: Any) -> int:
 def _extract_operation_name(raw_doc: dict[str, Any]) -> str:
     command = raw_doc.get("command")
     if isinstance(command, dict):
+        # The profiler records individual writes as {q, u, ...} or {q, limit}.
+        if "q" in command and raw_doc.get("op") in ("update", "remove", "delete"):
+            return str(raw_doc["op"])
         for key in command.keys():
             if key in {"$db", "lsid", "$clusterTime", "$readPreference"}:
                 continue
@@ -999,7 +1002,9 @@ def _extract_operation_name(raw_doc: dict[str, Any]) -> str:
 def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeInfo:
     command = raw_doc.get("command")
     if not isinstance(command, dict):
-        command = raw_doc.get("query") if isinstance(raw_doc.get("query"), dict) else {}
+        command = raw_doc.get("query")
+        if not isinstance(command, dict):
+            command = {}
 
     normalized_operation = operation.lower()
     equality_fields: list[str] = []
@@ -1012,16 +1017,13 @@ def _extract_shape_info(raw_doc: dict[str, Any], operation: str) -> _MongoShapeI
         sort_fields = _extract_sort_fields(command.get("sort"))
     elif normalized_operation == "aggregate":
         equality_fields, range_fields, sort_fields, stage_names = _extract_pipeline_shape(command.get("pipeline"))
-    elif normalized_operation in {"count", "distinct"}:
+    elif normalized_operation in {"count", "distinct", "findandmodify"}:
         equality_fields, range_fields = _classify_filter_fields(command.get("query"))
-    elif normalized_operation == "update":
-        updates = command.get("updates")
-        if isinstance(updates, list) and updates:
-            equality_fields, range_fields = _classify_filter_fields((updates[0] or {}).get("q"))
-    elif normalized_operation == "delete":
-        deletes = command.get("deletes")
-        if isinstance(deletes, list) and deletes:
-            equality_fields, range_fields = _classify_filter_fields((deletes[0] or {}).get("q"))
+    elif normalized_operation in {"update", "delete", "remove"}:
+        batch = command.get("updates" if normalized_operation == "update" else "deletes")
+        write = batch[0] if isinstance(batch, list) and batch else command
+        if isinstance(write, dict):
+            equality_fields, range_fields = _classify_filter_fields(write.get("q"))
     elif normalized_operation == "query":
         equality_fields, range_fields = _classify_filter_fields(command)
         sort_fields = _extract_sort_fields(command.get("orderby"))
