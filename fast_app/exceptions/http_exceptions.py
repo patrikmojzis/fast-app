@@ -1,17 +1,22 @@
-from quart import jsonify
+from typing import Any
+
+from quart import Response, jsonify
 
 from fast_app.utils.serialisation import serialise, get_exception_error_type
 
 
 class HttpException(Exception):
-    def __init__(self, status_code, *, error_type=None, message=None, data=None):
+    def __init__(
+        self, status_code: int | None, *, error_type: str | None = None,
+        message: str | None = None, data: Any = None,
+    ) -> None:
         super().__init__(message)
         self._message = message
         self._error_type = error_type or get_exception_error_type(self)
         self._status_code = status_code
         self._data = data
 
-    def dict(self):
+    def dict(self) -> dict[str, Any]:
         return {
             "error_type": self._error_type,
             "message": self._message,
@@ -19,14 +24,14 @@ class HttpException(Exception):
         }
 
     @property
-    def status_code(self):
+    def status_code(self) -> int | None:
         return self._status_code
 
     @property
-    def error_type(self):
+    def error_type(self) -> str:
         return self._error_type
 
-    def to_response(self):
+    def to_response(self) -> tuple[Response, int | None]:
         return jsonify(serialise(self.dict())), self.status_code
 
 

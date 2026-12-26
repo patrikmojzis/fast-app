@@ -1,5 +1,7 @@
 from typing import Optional
 
+from quart import Response
+
 from fast_app.exceptions.http_exceptions import HttpException
 from fast_app.utils.serialisation import get_exception_error_type
 
@@ -27,10 +29,10 @@ class AppException(Exception):
         self.data = data
         super().__init__(message)
 
-    def to_http_exception(self):
+    def to_http_exception(self) -> HttpException:
         return HttpException(status_code=self.http_status_code, error_type=self.error_type, message=self.message, data=self.data)
 
-    def to_response(self):
+    def to_response(self) -> tuple[Response, int | None]:
         return self.to_http_exception().to_response()
 
 class ValidationRuleException(ValueError):
