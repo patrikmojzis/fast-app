@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Generic, Optional, TypeVar, TYPE_CHECKING
+from typing import Any, Callable, Dict, Generic, Optional, Self, TypeVar, TYPE_CHECKING
 
 from bson import ObjectId
 
@@ -155,7 +155,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         *,
         factory: Optional[type["Factory[Any]"] | "Factory[Any]"] = None,
         foreign_key: Optional[str] = None,
-    ) -> Factory[TModel]:
+    ) -> Self:
         """Return a cloned factory that will create the related model."""
         spec = self._build_relation_spec(
             related,
@@ -167,7 +167,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         clone._relations = [*self._relations, spec]
         return clone
 
-    def _clone(self) -> Factory[TModel]:
+    def _clone(self) -> Self:
         clone = type(self)(self._model)
         clone._relations = list(self._relations)
         return clone
