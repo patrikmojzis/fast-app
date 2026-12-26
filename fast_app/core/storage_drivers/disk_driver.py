@@ -37,9 +37,12 @@ class DiskDriver(StorageDriver):
         file_path = self._full(self._secure(path))
 
         def _read_bytes() -> bytes:
-            if not file_path.exists():
-                raise FileNotFoundError(f"File not found: {path}")
-            return file_path.read_bytes()
+            try:
+                return file_path.read_bytes()
+            except OSError as exc:
+                if not file_path.exists():
+                    raise FileNotFoundError(f"File not found: {path}") from exc
+                raise
 
         return await asyncio.to_thread(_read_bytes)
 
