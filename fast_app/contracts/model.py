@@ -146,19 +146,12 @@ class Model:
         if cls._cached_model_fields is not None:
             return cls._cached_model_fields
 
-        annotations: dict[str, Any] = {}
-        for base in cls.__mro__:
-            if hasattr(base, '__annotations__'):
-                base_hints = get_type_hints(base)
-                for name, hint in base_hints.items():
-                    # Skip ClassVar annotations and internal control fields
-                    if get_origin(hint) is ClassVar:
-                        continue
-                    # The MRO visits the most specific declaration first.
-                    annotations.setdefault(name, hint)
-
-        cls._cached_model_fields = annotations
-        return annotations
+        cls._cached_model_fields = {
+            name: hint
+            for name, hint in get_type_hints(cls).items()
+            if hint is not ClassVar and get_origin(hint) is not ClassVar
+        }
+        return cls._cached_model_fields
 
     @classmethod
     def fillable_fields(cls) -> list[str]:
