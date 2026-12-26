@@ -86,7 +86,7 @@ events: Dict[Type["Event"], List[Type["EventListener"]]] = {
 }
 ```
 
-The `events` dictionary maps each event class to a list of listeners. FastApp reads this during `import fast_app.boot` and configures the event system.
+The `events` dictionary maps each event class to a list of listeners. FastApp reads this during `import fast_app.boot` and configures the event system. Each dispatch takes a snapshot of its listener list. Changes to that list during dispatch apply to subsequent events.
 
 ## Dispatching events
 
