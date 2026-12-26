@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pickle
 import warnings
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 from typing import Any, Callable, Dict, Generic, Iterable, Mapping, MutableMapping, Optional, Tuple, Type, TypeVar, overload, cast
 
 
@@ -115,12 +115,15 @@ class _ContextStore:
         ...
 
     def set(self, key: ContextKey[Any] | str, value: Any) -> None:
+        self._set(key, value)
+
+    def _set(self, key: ContextKey[Any] | str, value: Any) -> Token[Any]:
         name = key.name if isinstance(key, ContextKey) else key
         require_picklable = key.require_picklable if isinstance(key, ContextKey) else False
         self._warn_if_unpicklable(name, value, required=require_picklable)
         var_default = key.default if isinstance(key, ContextKey) else self._defaults.get(name, None)
         var = self._get_var(name, default=var_default)
-        var.set(value)
+        return var.set(value)
 
     def clear(self, *names: str) -> None:
         """Clear selected keys (or all if none provided) back to defaults for this context."""
