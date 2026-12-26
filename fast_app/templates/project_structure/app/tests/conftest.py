@@ -34,9 +34,12 @@ async def setup_session():
     except Exception:
         pass
 
-    yield
-    
-    
+    try:
+        yield
+    finally:
+        await clear()
+
+
 async def drop_db():
     if db := os.getenv('TEST_DB_NAME'):
         # Create a fresh MongoDB connection for this operation to avoid event loop issues
