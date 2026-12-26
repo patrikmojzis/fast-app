@@ -397,6 +397,8 @@ class AsyncFarmSupervisor:
                     self.print(f"📉 Queue is light ({message_count} jobs), scaling down {removable} idle workers...")
                     for wid in idle_now[:removable]:
                         # Waiting for the previous worker may have taken several seconds.
+                        if self.shutdown_requested or len(self.workers) <= self.min_workers:
+                            break
                         state = self.workers.get(wid)
                         if state is not None and int(state.get("active_tasks", 0)) == 0:
                             await self.terminate_worker(wid)
