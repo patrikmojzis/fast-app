@@ -1,11 +1,8 @@
 import logging
-from typing import TYPE_CHECKING
 
+from fast_app.contracts.event import Event
 from fast_app.core.queue import queue
 from fast_app.utils.event_utils import get_event_listeners, process_event_listener
-
-if TYPE_CHECKING:
-    from fast_app.contracts.event import Event
 
 
 async def dispatch(event: 'Event') -> None:

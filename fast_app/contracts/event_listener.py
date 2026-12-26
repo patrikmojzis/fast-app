@@ -1,8 +1,6 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from fast_app.contracts.event import Event
+from fast_app.contracts.event import Event
 
 
 class EventListener(ABC):

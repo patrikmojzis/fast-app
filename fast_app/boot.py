@@ -1,18 +1,17 @@
 import importlib
 import os
 import sys
-from typing import Any, Callable, Dict, List, Type, Optional, TYPE_CHECKING
+from typing import Any, Callable, Dict, List, Type, Optional
 
 from fast_app.application import Application
+from fast_app.contracts.event import Event
+from fast_app.contracts.event_listener import EventListener
 from fast_app.core.storage import Storage
 from fast_app.core.storage_drivers import DiskDriver
 from fast_app.utils.autodiscovery.event_autodiscovery import autodiscover_events
 from fast_app.utils.autodiscovery.model_autodiscovery import autodiscover_models
 from fast_app.utils.env_utils import configure_env
 from fast_app.utils.logging import setup_logging
-
-if TYPE_CHECKING:
-    from fast_app import Event, EventListener
 
 
 def boot(*,

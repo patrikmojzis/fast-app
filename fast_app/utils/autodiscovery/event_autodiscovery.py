@@ -1,10 +1,10 @@
 import importlib
 import importlib.util
 import logging
-from typing import Optional, Dict, Type, List, TYPE_CHECKING
+from typing import Optional, Dict, Type, List
 
-if TYPE_CHECKING:
-    from fast_app import Event, EventListener
+from fast_app.contracts.event import Event
+from fast_app.contracts.event_listener import EventListener
 
 
 def autodiscover_events() -> Optional[Dict[Type['Event'], List[Type['EventListener']]]]:
