@@ -147,7 +147,7 @@ Mail.send("user@example.com", message)
 ```
 
 Configure via environment variables:
-- `MAIL_DRIVER=log|smtp|smtp2go`
+- `MAIL_DRIVER=log|smtp|smtp2go`. The default is `log`. An unsupported value skips delivery and logs a warning.
 - For `smtp`: `MAIL_SERVER`, `MAIL_PORT`, `MAIL_LOGIN`, `MAIL_PASSWORD`, `MAIL_FROM`
 - For `smtp2go`: `MAIL_FROM`, `SMTP2GO_API_KEY`
 - Optional: `MAIL_MAX_ATTACHMENT_BYTES` to reject oversized attachment payloads before send

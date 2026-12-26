@@ -100,6 +100,8 @@ class Mail:
             cls.__send_smtp2go(to, message)
         elif mail_driver == "log":
             cls.__send_log(to, message)
+        else:
+            logging.warning("Unknown MAIL_DRIVER. Mail skipped. Expected log, smtp or smtp2go.")
 
     @classmethod
     def __send_smtp(cls, to: str, message: MailMessage):
