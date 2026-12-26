@@ -12,7 +12,7 @@ r = redis.Redis.from_url(os.getenv("REDIS_CACHE_URL", "redis://localhost:6379/15
 
 class Cache:
     @classmethod
-    async def set(cls, key: str, value: Any, expire_in_m: Optional[int] = None):
+    async def set(cls, key: str, value: Any, expire_in_m: Optional[int] = None) -> None:
         """
         Set a value in the cache.
         :param key: The cache key.
@@ -56,7 +56,7 @@ class Cache:
             return default
 
     @classmethod
-    async def delete(cls, key: str):
+    async def delete(cls, key: str) -> None:
         """
         Delete a value from the cache.
         :param key: The cache key to delete.
@@ -90,7 +90,7 @@ class Cache:
         return value
 
     @classmethod
-    async def flush(cls):
+    async def flush(cls) -> None:
         """
         Flush the entire cache.
         """
