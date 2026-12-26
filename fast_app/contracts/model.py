@@ -814,10 +814,12 @@ class Model:
     ) -> Optional[TRelated]:
         parent_key = parent_key or '_id'
         child_key = child_key or self._default_relation_child_key(parent_model)
-        if getattr(self, child_key, None) is None:
+        value = getattr(self, child_key, None)
+        if value is None:
             return None
 
-        value = self._get_object_id(child_key) if is_object_id else getattr(self, child_key)
+        if is_object_id:
+            value = self._get_object_id(child_key)
         return await ModelBatchCache.load(parent_model, value, key_field=parent_key)
 
     async def has_one(
