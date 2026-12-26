@@ -600,8 +600,10 @@ class Model:
             raise ValueError("Upsert would bypass transactional fields")
         update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
         await coll.update_many(final_query, update_data, **kwargs)
-        await bump_collection_version_async(cls.collection_name())
-        ModelBatchCache.clear(cls)
+        try:
+            await bump_collection_version_async(cls.collection_name())
+        finally:
+            ModelBatchCache.clear(cls)
 
     async def update(
         self, data: UpdateValues, *, update_expressions: Optional[UpdateExpressions] = None
@@ -699,8 +701,10 @@ class Model:
             # Factory.seed builds its models from the caller's documents.
             for row, document in zip(data, saved, strict=True):
                 row.update(document)
-        await bump_collection_version_async(cls.collection_name())
-        ModelBatchCache.clear(cls)
+        try:
+            await bump_collection_version_async(cls.collection_name())
+        finally:
+            ModelBatchCache.clear(cls)
 
     @classmethod
     async def update_or_create(
