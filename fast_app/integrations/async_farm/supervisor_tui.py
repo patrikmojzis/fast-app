@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 import sys
 import time
@@ -17,7 +18,17 @@ if TYPE_CHECKING:
     from fast_app.integrations.async_farm.supervisor import AsyncFarmSupervisor
 
 
+def _started_at(task: Dict[str, Any]) -> float:
+    try:
+        timestamp = float(task["started_at"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return -math.inf
+    return timestamp if math.isfinite(timestamp) else -math.inf
+
+
 def _format_seconds_delta(seconds: float) -> str:
+    if not math.isfinite(seconds):
+        return "-"
     seconds = max(0, int(seconds))
     m, s = divmod(seconds, 60)
     h, m = divmod(m, 60)
@@ -154,10 +165,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
 
     def _format_ts(self, ts: Any) -> str:
         try:
-            f = float(ts)
-        except Exception:
+            return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(float(ts)))
+        except (TypeError, ValueError, OSError, OverflowError):
             return "-"
-        return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(f))
 
     async def _render_tasks_snapshot(self) -> None:
         sup = self.supervisor
@@ -171,11 +181,7 @@ class SupervisorTUI(App):  # type: ignore[misc]
         except Exception:
             tasks = []
 
-        # Sort by started_at desc
-        try:
-            tasks.sort(key=lambda x: float(x.get("started_at") or 0.0), reverse=True)
-        except Exception:
-            pass
+        tasks.sort(key=_started_at, reverse=True)
 
         total_tasks = len(tasks)
         if self._metrics:
@@ -193,8 +199,8 @@ class SupervisorTUI(App):  # type: ignore[misc]
                 started_at = t.get("started_at")
                 ended_at = t.get("ended_at")
                 dur_txt = _format_seconds_delta(float(dur)) if isinstance(dur, (int, float)) else "-"
-                started_txt = self._format_ts(started_at) if started_at else "-"
-                ended_txt = (self._format_ts(ended_at) if ended_at else ("running" if status == "running" else "-"))
+                started_txt = self._format_ts(started_at)
+                ended_txt = self._format_ts(ended_at) if ended_at is not None else ("running" if status == "running" else "-")
                 row_key = self._table.add_row(str(func), str(status), str(wid), dur_txt, started_txt, ended_txt)
                 self._rowkey_to_index[row_key] = i
 
