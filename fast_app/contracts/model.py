@@ -546,7 +546,7 @@ class Model:
         if data is None:
             data = {}
             
-        instance = await cls.find_one(query)
+        instance = await cls.find_one(query.copy())
         if instance:
             return instance
         return await cls.create({**query, **data})
@@ -706,7 +706,7 @@ class Model:
     async def update_or_create(
         cls: type[T], query: builtins.dict[str, Any], data: builtins.dict[str, Any]
     ) -> T:
-        instance = await cls.find_one(query)
+        instance = await cls.find_one(query.copy())
         if instance:
             await instance.update(data)
         else:
