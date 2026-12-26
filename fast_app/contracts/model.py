@@ -12,6 +12,7 @@ from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo import ReturnDocument
 from pymongo.results import UpdateResult
 
+from fast_app import contracts
 from fast_app.contracts.policy import Policy  # noqa: F401 - used for resolving forward refs in get_type_hints
 from fast_app.core.indexes import Index
 from fast_app.core.model_batch_cache import ModelBatchCache
@@ -790,7 +791,7 @@ class Model:
     #
     # Observers
     #
-    def register_observer(self, observer: 'Observer'):
+    def register_observer(self, observer: 'contracts.Observer'):
         """Register an observer for this model."""
         self.observers.append(observer)
 

@@ -1,16 +1,13 @@
 from functools import wraps
-from typing import TYPE_CHECKING, Type, TypeVar
+from typing import Type, TypeVar
 
+from fast_app import contracts
 from fast_app.core.mixins.authorizable import Authorizable
 from fast_app.core.mixins.routes_notifications import RoutesNotifications
 
-if TYPE_CHECKING:  # pragma: no cover - imported for type checking only
-    from fast_app import Policy, Observer
-    from fast_app.contracts.factory import Factory
-
 T = TypeVar('T')
 
-def register_observer(observer_cls: type['Observer']):
+def register_observer(observer_cls: type['contracts.Observer']):
     def decorator(model_cls):
         original_init = model_cls.__init__
 
@@ -24,14 +21,14 @@ def register_observer(observer_cls: type['Observer']):
     return decorator
 
 
-def register_policy(policy_cls: type['Policy']):
+def register_policy(policy_cls: type['contracts.Policy']):
     def decorator(model_cls):
         model_cls.policy = policy_cls()
         return model_cls
     return decorator
 
 
-def register_factory(factory_cls: type['Factory']):
+def register_factory(factory_cls: type['contracts.Factory']):
     def decorator(model_cls):
         model_cls.factory = factory_cls(model_cls)
         return model_cls
