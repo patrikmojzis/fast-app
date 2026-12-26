@@ -329,7 +329,7 @@ class Task:
             return
 
         async def run_callable() -> Any:
-            logging.debug(f"[WORKER TASK] Running {self.func_path} with args {self.args} and kwargs {self.kwargs}")
+            logging.debug("[WORKER TASK] Running %s with args %s and kwargs %s", self.func_path, self.args, self.kwargs)
             if self.context_snapshot:
                 context.install(self.context_snapshot)
             func = self.func
