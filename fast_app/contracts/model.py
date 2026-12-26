@@ -324,8 +324,10 @@ class Model:
                 if key in saved:
                     super().__setattr__(key, saved[key])
             self.clean = {}
-        await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
+        try:
+            await bump_collection_version_async(self.collection_name())
+        finally:
+            ModelBatchCache.clear(self.__class__)
         if type(self)._transactional_fields is None:
             await self.refresh()
         await self._notify_observer('on_created')
@@ -637,8 +639,10 @@ class Model:
             ModelBatchCache.clear(type(self))
             raise ModelNotFoundException(type(self).__name__)
 
-        await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
+        try:
+            await bump_collection_version_async(self.collection_name())
+        finally:
+            ModelBatchCache.clear(self.__class__)
         await self.refresh()
 
     @classmethod
