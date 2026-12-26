@@ -23,13 +23,14 @@ class Stopwatch:
         self, log: bool = True, *, logger: logging.Logger | None = None
     ) -> None:
         self.start_time = time.time()
+        self._start_counter = time.perf_counter()
         self.end_time: float | None = None
         self.log = log
         self.logger = logger
 
     def stop(self) -> float:
         self.end_time = time.time()
-        elapsed = self.end_time - self.start_time
+        elapsed = time.perf_counter() - self._start_counter
         print(f"Time taken: {elapsed:.2f}s")
 
         if self.log:
@@ -41,6 +42,7 @@ class Stopwatch:
     def __enter__(self):
         # Reset timer when entering context
         self.start_time = time.time()
+        self._start_counter = time.perf_counter()
         self.end_time = None
         return self
 
