@@ -261,24 +261,24 @@ class AsyncFarmWorker:
         })
 
     async def publish_tasks_snapshot(self, request_id: Optional[str] = None) -> None:
-        active_snapshots: List[Dict[str, Any]] = []
+        snapshots: List[Dict[str, Any]] = []
         try:
             for t in list(self.tasks):
                 try:
-                    active_snapshots.append(t.to_snapshot(include_logs=True))
+                    snapshots.append(t.to_snapshot(include_logs=True))
                 except Exception:
                     pass
         except Exception:
-            active_snapshots = []
+            snapshots = []
 
         # Merge active tasks with bounded completed history (copy to avoid mutation during send)
-        data: List[Dict[str, Any]] = [*active_snapshots, *list(self.completed_tasks_history[-TASK_HISTORY_MAX:])]
+        snapshots.extend(self.completed_tasks_history[-TASK_HISTORY_MAX:])
         await self.publish_to_supervisor({
             "type": "tasks_snapshot",
             "worker_id": self.worker_id,
             "request_id": request_id,
             "timestamp": time.time(),
-            "tasks": data,
+            "tasks": snapshots,
         })
 
     # ------------------------- loops -------------------------
@@ -362,7 +362,7 @@ class AsyncFarmWorker:
             entry = task.to_snapshot(include_logs=True, max_chars=4096)
             self.completed_tasks_history.append(entry)
             if len(self.completed_tasks_history) > TASK_HISTORY_MAX:
-                self.completed_tasks_history = self.completed_tasks_history[-TASK_HISTORY_MAX:]
+                del self.completed_tasks_history[:-TASK_HISTORY_MAX]
         except Exception:
             pass
     
