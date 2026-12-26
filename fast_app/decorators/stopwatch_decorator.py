@@ -26,7 +26,9 @@ def stopwatch(func=None, *, logger=None):
             pass
     """
     def decorator(f):
-        if inspect.iscoroutinefunction(f):
+        if inspect.iscoroutinefunction(f) or inspect.iscoroutinefunction(
+            getattr(f, "__call__", None)
+        ):
 
             @wraps(f)
             async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
