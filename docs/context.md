@@ -40,11 +40,19 @@ Context values are propagated to worker processes by sending a pickled snapshot.
   - `require_picklable=True` keys: setting a non-picklable value raises `TypeError` immediately.
 
 ```python
-Socket = define_key("socket")  # normal key
-context.set(Socket, object())   # warns once; won't propagate to workers
+from fast_app import context, define_key
 
-Strict = define_key("trace_id", require_picklable=True)
-context.set(Strict, object())   # raises TypeError
+def example():
+    def callback():
+        pass
+
+    context.set("callback", callback)  # Warns once for this key
+    assert "callback" not in context.snapshot()
+
+    strict = define_key[object]("strict_callback", require_picklable=True)
+    context.set(strict, callback)  # Raises TypeError
+
+example()
 ```
 
 ### Snapshot and install
