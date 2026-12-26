@@ -70,9 +70,9 @@ class ModelBindingMiddleware(Middleware):
             # Determine id source: prefer '<param>_id', else '<param>' if str
             id_value: Optional[str] = None
             if id_key in updated_kwargs and isinstance(updated_kwargs[id_key], (str, bytes)):
-                id_value = updated_kwargs[id_key].decode() if isinstance(updated_kwargs[id_key], bytes) else updated_kwargs[id_key]
+                id_value = updated_kwargs[id_key].decode(errors="replace") if isinstance(updated_kwargs[id_key], bytes) else updated_kwargs[id_key]
             elif param_name in updated_kwargs and isinstance(updated_kwargs[param_name], (str, bytes)):
-                id_value = updated_kwargs[param_name].decode() if isinstance(updated_kwargs[param_name], bytes) else updated_kwargs[param_name]
+                id_value = updated_kwargs[param_name].decode(errors="replace") if isinstance(updated_kwargs[param_name], bytes) else updated_kwargs[param_name]
 
             # If no id present, skip binding for this parameter
             if id_value is None:
