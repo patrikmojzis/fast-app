@@ -172,6 +172,9 @@ class UniqueValidatorRule(ValidatorRule):
         current_id = await self._resolve_current_id(model_class)
         items = value if (self.each and isinstance(value, list)) else [value]
 
+        if len(items) > 1 and all(type(item) is str for item in items):
+            items = list(dict.fromkeys(items))
+
         for item in items:
             query: dict[str, Any] = {db_key: item}
             if current_id is not None:

@@ -104,7 +104,9 @@ class ExistsValidatorRule(ValidatorRule):
                     item = ObjectId(item)
             normalized_items.append(item)
 
-        if self.is_object_id and len(normalized_items) > 1:
+        if len(normalized_items) > 1 and (
+            self.is_object_id or all(type(item) is str for item in normalized_items)
+        ):
             normalized_items = list(dict.fromkeys(normalized_items))
 
         if len(normalized_items) == 1:
