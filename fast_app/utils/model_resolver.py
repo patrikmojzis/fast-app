@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import importlib
 import re
 import sys
@@ -18,7 +19,13 @@ def resolve_handler_annotation(handler: Callable[..., object], annotation: objec
     # Postponed annotations store class names as strings. Resolve simple names
     # without evaluating expressions or requiring unrelated hints to resolve.
     if isinstance(annotation, str):
-        return getattr(handler, "__globals__", {}).get(annotation, annotation)
+        if isinstance(handler, functools.partial):
+            handler = handler.func
+        namespace = getattr(handler, "__globals__", None)
+        if namespace is None:
+            call = getattr(handler, "__call__", None)
+            namespace = getattr(call, "__globals__", {})
+        return namespace.get(annotation, annotation)
     return annotation
 
 
