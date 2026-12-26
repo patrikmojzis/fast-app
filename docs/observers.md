@@ -59,7 +59,9 @@ After `save()` completes, the model refresh resets `model.clean`, so touched/ori
 
 When you import `import fast_app.boot`, the framework automatically discovers observers in `app/observers/` whose filenames and class names match your models (e.g., `lead_observer.py` with `LeadObserver`). The matching model registers the observer by default.
 
-If an observer is not auto-registered, attach it manually with the `register_observer` decorator:
+Discovery skips an observer class already attached to the same model by `@register_observer`. You can still add other observers manually.
+
+To attach an observer yourself, use `register_observer`.
 
 ```python
 from fast_app.decorators.model_decorators import register_observer

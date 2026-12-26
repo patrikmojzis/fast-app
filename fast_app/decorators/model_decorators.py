@@ -20,6 +20,8 @@ def register_observer(observer_cls: type['Observer']):
             self.register_observer(observer_cls())
 
         model_cls.__init__ = new_init
+        observers = vars(model_cls).get("_registered_observers", ())
+        model_cls._registered_observers = (*observers, observer_cls)
         return model_cls
     return decorator
 
