@@ -122,10 +122,11 @@ class _ContextStore:
         var = self._get_var(name, default=var_default)
         var.set(value)
 
-    def clear(self, *names: str) -> None:
+    def clear(self, *names: ContextKey[Any] | str) -> None:
         """Clear selected keys (or all if none provided) back to defaults for this context."""
-        to_clear: Iterable[str] = names or tuple(self._vars.keys())
-        for name in to_clear:
+        to_clear: Iterable[ContextKey[Any] | str] = names or tuple(self._vars)
+        for key in to_clear:
+            name = key.name if isinstance(key, ContextKey) else key
             # Reset by setting to default (ContextVar has no direct reset-to-default API per context)
             default = self._defaults.get(name, None)
             var = self._get_var(name, default=default)
