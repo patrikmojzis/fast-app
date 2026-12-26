@@ -38,7 +38,9 @@ async def close_after_setup_failure(
 async def await_processes_death(processes: list[Process], grace_s: int = 2) -> None:
     deadline = time.monotonic() + grace_s
     while time.monotonic() < deadline and any(p.is_alive() for p in processes):
-        await asyncio.sleep(0.2)
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            await asyncio.sleep(min(0.2, remaining))
 
 def decode_message(body: bytes) -> Optional[dict]:
     try:
