@@ -50,7 +50,7 @@ class Model:
     _cached_fillable_fields: ClassVar[Optional[list[str]]] = None
     _cached_all_fields: ClassVar[Optional[list[str]]] = None
     _cached_text_searchable_fields: ClassVar[Optional[list[str]]] = None
-    factory: ClassVar[Optional[Factory[T]]] = None
+    factory: ClassVar[Optional[Factory[Self]]] = None
 
     search_relations: ClassVar[Optional[list[Dict[str, str]]]] = None  # Example: [{"field": "user_id", "model": "User", "search_fields": ["name"]}]
     search_fields: ClassVar[Optional[list[str]]] = None
