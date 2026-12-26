@@ -3,7 +3,7 @@ import hashlib
 import inspect
 import os
 import pickle
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, ParamSpec, TypeVar
 
 from fast_app.utils.versioned_cache import (
     delete_value,
@@ -13,7 +13,13 @@ from fast_app.utils.versioned_cache import (
 )
 
 
-def cached_db_retrieval(namespace: Optional[str] = None) -> Callable:
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+def cached_db_retrieval(
+    namespace: Optional[str] = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """
     Decorator for caching the result of a method using the Cache class.
     It builds a cache key based on the method's module, qualified name, and its parameters.
@@ -22,12 +28,13 @@ def cached_db_retrieval(namespace: Optional[str] = None) -> Callable:
     :return: Decorated function that checks the cache before executing.
     """
     expire_in_s = int(os.getenv('DB_CACHE_EXPIRE_IN_S', '3'))
-    def decorator(func: Callable) -> Callable:
+
+    def decorator(func: Callable[P, Any]) -> Callable[P, Any]:
         if not inspect.iscoroutinefunction(func):
             raise TypeError("cached_db_retrieval can only decorate async functions")
 
         @functools.wraps(func)
-        async def async_wrapper(*args, **kwargs) -> Any:
+        async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
             ns = namespace or _infer_namespace(func, args, kwargs)
             version_prefix = await _version_prefix(ns)
             if version_prefix is None:
