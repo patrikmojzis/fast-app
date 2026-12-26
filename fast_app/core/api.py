@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from fast_validation import ValidationRuleException, Schema
 from pydantic import ValidationError, BaseModel, Field
 from quart import request, has_request_context, g
+from pydantic_core import ErrorDetails
 
 from fast_app.exceptions.common_exceptions import AppException
 from fast_app.exceptions.http_exceptions import UnprocessableEntityException
@@ -155,20 +156,10 @@ async def paginate(model: type['Model'], resource: type['Resource'], *, filter: 
     else:
         return await list_paginated(model, resource, filter=filter, sort=sort)
 
-def _sanitize_pydantic_errors(errors: list[dict]) -> list[dict]:
-    """Return a minimal, JSON-safe error payload.
+def _sanitize_pydantic_errors(error: ValidationError) -> list[ErrorDetails]:
+    """Return only the type, location and message used in the response."""
+    return error.errors(include_url=False, include_context=False, include_input=False)
 
-    Keeps only keys that are safe and useful for clients: loc, msg, type.
-    Drops potentially sensitive or non-serialisable fields such as ctx/input/url.
-    """
-    sanitized: list[dict] = []
-    for err in errors:
-        sanitized.append({
-            k: v
-            for k, v in err.items()
-            if k in ("loc", "msg", "type")
-        })
-    return sanitized
 
 async def validate_request(schema: type[S], *, partial: bool = False) -> S:
     """
@@ -208,7 +199,7 @@ async def validate_request(schema: type[S], *, partial: bool = False) -> S:
         raise UnprocessableEntityException(
             error_type="invalid_request",
             message="Request body validation failed.",
-            data=_sanitize_pydantic_errors(e.errors()),
+            data=_sanitize_pydantic_errors(e),
         )
 
     # Optional post-parse rule validation if the schema supports it (Schema class from fast-validation)
@@ -319,7 +310,7 @@ async def validate_query(schema: type[S], *, partial: bool = False) -> S:
         raise UnprocessableEntityException(
             error_type="invalid_query",
             message="Query parameter validation failed.",
-            data=_sanitize_pydantic_errors(e.errors()),
+            data=_sanitize_pydantic_errors(e),
         )
 
     # Optional post-parse rule validation for query schemas as well (Schema class from fast-validation)
