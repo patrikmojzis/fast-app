@@ -19,18 +19,13 @@ class LogErrorEntry(TypedDict):
 
 
 class LogErrorsChecker:
-    def __init__(self, *, check_minutes: int = 5, log_file_path: Path = None):
+    def __init__(self, *, check_minutes: int = 5, log_file_path: Path | None = None) -> None:
         self.check_minutes = check_minutes
-        self.log_file_path = log_file_path
-
-        if not self.log_file_path:
-            configured = get_log_file_path()
-            if configured is not None:
-                self.log_file_path = configured
-            else:
-                # Default to project root /log when used in user projects
-                project_root = Path(os.getcwd())
-                self.log_file_path = project_root / "log" / "app.log"
+        if not log_file_path:
+            log_file_path = get_log_file_path()
+        if log_file_path is None:
+            log_file_path = Path(os.getcwd()) / "log" / "app.log"
+        self.log_file_path: Path = log_file_path
 
     def parse_timestamp(self, timestamp_str: str) -> datetime:
         """Parse timestamp from log entry"""
