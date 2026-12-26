@@ -35,8 +35,10 @@ class WeakCallableResultCache(Generic[T]):
         self._misses = 0
 
     def resolve(self, target: Callable[..., object]) -> T:
+        cache_key = target
         try:
-            cache_key = unwrap(target) if self._unwrap_callables else target
+            if self._unwrap_callables:
+                cache_key = unwrap(target)
             with self._lock:
                 cached = self._cache.get(cache_key, _CACHE_MISS)
                 if cached is not _CACHE_MISS:
@@ -44,7 +46,7 @@ class WeakCallableResultCache(Generic[T]):
                     return cached
                 self._misses += 1
         except TypeError:
-            return self._loader(target)
+            return self._loader(cache_key)
 
         value = self._loader(cache_key)
         with self._lock:
