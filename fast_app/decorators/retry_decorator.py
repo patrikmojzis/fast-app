@@ -2,7 +2,10 @@ import asyncio
 import functools
 import inspect
 import time
-from typing import List, Type, Union, Callable, Any, Awaitable
+from typing import List, Type, Union, Callable, Any, Awaitable, ParamSpec, TypeVar
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 def retry(
@@ -10,7 +13,7 @@ def retry(
     max_retries: int = 3, 
     delay: Union[int, float] = 1.0,
     backoff_multiplier: float = 2.0
-) -> Callable:
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """
     Decorator for retrying function calls when specific exceptions occur.
     
@@ -20,7 +23,7 @@ def retry(
     :param backoff_multiplier: Multiplier for exponential backoff (default: 1.0 for no backoff)
     :return: Decorated function that retries on specified errors
     """
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[P, Any]) -> Callable[P, Any]:
         async def _execute_with_retry(executor_func: Callable[[], Awaitable[Any]]) -> Any:
             last_exception = None
             current_delay = delay
@@ -41,11 +44,11 @@ def retry(
             raise last_exception
 
         @functools.wraps(func)
-        async def async_wrapper(*args, **kwargs) -> Any:
+        async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
             return await _execute_with_retry(lambda: func(*args, **kwargs))
 
         @functools.wraps(func)
-        def sync_wrapper(*args, **kwargs) -> Any:
+        def sync_wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
             last_exception = None
             current_delay = delay
             
