@@ -1,6 +1,8 @@
 import asyncio
+import inspect
 import logging
 import os
+from collections.abc import Awaitable
 from typing import Any, Callable
 
 
@@ -10,6 +12,8 @@ async def queue(func: Callable[..., Any], *args, **kwargs) -> None:
     if driver == "sync":
         logging.debug("[QUEUE] Executing function sync")
         result = func(*args, **kwargs)
+        if inspect.isawaitable(result) and not asyncio.iscoroutine(result) and not asyncio.isfuture(result):
+            result = _run_awaitable(result)
         if asyncio.iscoroutine(result):
             asyncio.create_task(result)
         return
@@ -26,3 +30,7 @@ async def queue(func: Callable[..., Any], *args, **kwargs) -> None:
         return
 
     raise ValueError(f"Unsupported QUEUE_DRIVER: {driver}")
+
+
+async def _run_awaitable(result: Awaitable[Any]) -> None:
+    await result
