@@ -22,7 +22,13 @@ class ResourceResponseMiddleware(Middleware):
                 return result
             if isinstance(result, Resource):
                 return await result.to_response()
-            elif isinstance(result, (dict, list, str, int, float)):
+            if (
+                isinstance(result, tuple)
+                and len(result) in (2, 3)
+                and isinstance(result[0], Resource)
+            ):
+                return (await result[0].to_response(), *result[1:])
+            if isinstance(result, (dict, list, str, int, float)):
                 return jsonify(serialise(result))
             elif result is None:
                 return Response(status=204)          
