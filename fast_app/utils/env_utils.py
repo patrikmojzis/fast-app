@@ -2,7 +2,7 @@ import importlib
 import json
 import logging
 import os
-from typing import Final, Optional
+from typing import Any, Final, Optional, TypeVar, overload
 
 from dotenv import load_dotenv
 
@@ -59,7 +59,10 @@ def configure_env_from_app_config() -> None:
 TRUE_VALUES: Final = frozenset(("1", "true", "yes", "on"))
 _MISSING: Final = object()  # `undefined`
 
-def _get_env_value(name: str, default=_MISSING):
+T = TypeVar("T")
+
+
+def _get_env_value(name: str, default: object = _MISSING) -> tuple[Any, bool]:
     if name not in os.environ:
         if default is _MISSING:
             raise RuntimeError(f"Env value {name} is not defined.")
@@ -67,7 +70,15 @@ def _get_env_value(name: str, default=_MISSING):
     return os.environ[name], True
 
 
-def env_bool(name: str, default=_MISSING):
+@overload
+def env_bool(name: str) -> bool: ...
+
+
+@overload
+def env_bool(name: str, default: T) -> bool | T: ...
+
+
+def env_bool(name: str, default: object = _MISSING) -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
@@ -75,7 +86,15 @@ def env_bool(name: str, default=_MISSING):
     return value.strip().casefold() in TRUE_VALUES
 
 
-def env_int(name: str, default=_MISSING):
+@overload
+def env_int(name: str) -> int: ...
+
+
+@overload
+def env_int(name: str, default: T) -> int | T: ...
+
+
+def env_int(name: str, default: object = _MISSING) -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
@@ -86,7 +105,15 @@ def env_int(name: str, default=_MISSING):
         raise RuntimeError(f"Env value {name} must be a valid int.") from exc
 
 
-def env_float(name: str, default=_MISSING):
+@overload
+def env_float(name: str) -> float: ...
+
+
+@overload
+def env_float(name: str, default: T) -> float | T: ...
+
+
+def env_float(name: str, default: object = _MISSING) -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
@@ -97,14 +124,30 @@ def env_float(name: str, default=_MISSING):
         raise RuntimeError(f"Env value {name} must be a valid float.") from exc
 
 
-def env_str(name: str, default=_MISSING):
+@overload
+def env_str(name: str) -> str: ...
+
+
+@overload
+def env_str(name: str, default: T) -> str | T: ...
+
+
+def env_str(name: str, default: object = _MISSING) -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
     return value
 
 
-def env_list(name: str, default=_MISSING, sep: str = ","):
+@overload
+def env_list(name: str, *, sep: str = ",") -> list[str]: ...
+
+
+@overload
+def env_list(name: str, default: T, sep: str = ",") -> list[str] | T: ...
+
+
+def env_list(name: str, default: object = _MISSING, sep: str = ",") -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
@@ -119,7 +162,15 @@ def env_list(name: str, default=_MISSING, sep: str = ","):
     return [item.strip() for item in raw.split(sep) if item.strip() != ""]
 
 
-def env_json(name: str, default=_MISSING):
+@overload
+def env_json(name: str) -> dict[str, Any]: ...
+
+
+@overload
+def env_json(name: str, default: T) -> dict[str, Any] | T: ...
+
+
+def env_json(name: str, default: object = _MISSING) -> object:
     value, is_defined = _get_env_value(name, default)
     if not is_defined:
         return value
