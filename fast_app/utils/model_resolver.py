@@ -121,9 +121,19 @@ def resolve_model_from_name(
 
 
 def _iter_model_subclasses(base: type) -> Iterable[type]:
-    for cls in base.__subclasses__():
+    seen: set[int] = set()
+    pending = base.__subclasses__()
+    pending.reverse()
+    while pending:
+        cls = pending.pop()
+        # Only classes with multiple bases can be reached along several paths.
+        if len(cls.__bases__) > 1:
+            if id(cls) in seen:
+                continue
+            seen.add(id(cls))
         yield cls
-        yield from _iter_model_subclasses(cls)
+        if children := cls.__subclasses__():
+            pending.extend(reversed(children))
 
 
 def _candidate_model_paths(
