@@ -58,8 +58,10 @@ class ExecCommand(CommandBase):
         target.configure_parser(parser)
         parsed = parser.parse_args(args.args)
 
-        async def _run():
-            target.boot()
+        async def _run() -> None:
+            setup = target.boot()
+            if inspect.isawaitable(setup):
+                await setup
             if not inspect.iscoroutinefunction(target.execute):
                 raise TypeError(f"App command '{target.name}' must define async execute(...) ")
             await target.execute(parsed)
