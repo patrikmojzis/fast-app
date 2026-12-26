@@ -37,19 +37,19 @@ class AsyncFarmWorker:
         self.worker_id = f"worker_{os.getpid()}_{int(self.start_timestamp)}"  # Include start_ts to avoid PID reuse collisions
 
         self.connection: Optional[aio_pika.RobustConnection] = None
-        self.control_channel: Optional[aio_pika.RobustConnection] = None
+        self.control_channel: Optional[aio_pika.abc.AbstractChannel] = None
         self.jobs_channel: Optional[aio_pika.RobustChannel] = None
-        self.supervisor_to_workers_exchange: Optional[aio_pika.RobustExchange] = None
-        self.worker_to_supervisor_exchange: Optional[aio_pika.RobustExchange] = None
+        self.supervisor_to_workers_exchange: Optional[aio_pika.abc.AbstractExchange] = None
+        self.worker_to_supervisor_exchange: Optional[aio_pika.abc.AbstractExchange] = None
         self.jobs_queue: Optional[aio_pika.RobustQueue] = None
-        self.worker_queue: Optional[aio_pika.RobustQueue] = None
-        self.jobs_consumer_tag: str = None
+        self.worker_queue: Optional[aio_pika.abc.AbstractQueue] = None
+        self.jobs_consumer_tag: Optional[str] = None
 
         self.tasks: Set[Task] = set()
         self.shutdown_requested: bool = False  # prevents double entry
         self.keep_alive: bool = True
         self.hard_timeout_triggered: bool = False
-        self.last_supervisors_heartbeat_timestamp: float = None   # timestamp
+        self.last_supervisors_heartbeat_timestamp: Optional[float] = None   # timestamp
 
         self.task_success_count: int = 0
         self.task_failure_count: int = 0
@@ -148,7 +148,7 @@ class AsyncFarmWorker:
         await task.run()
         
 
-    async def on_control_message(self, message: aio_pika.IncomingMessage) -> None:
+    async def on_control_message(self, message: aio_pika.abc.AbstractIncomingMessage) -> None:
         payload = decode_message(message.body)
         if not payload:
             logging.warning(f"[WORKER] Received control message with no payload.")
