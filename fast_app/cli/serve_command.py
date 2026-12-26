@@ -101,10 +101,10 @@ class ServeCommand(CommandBase):
         try:
             result = subprocess.run(cmd)
             if result.returncode != 0:
-                print(f"❌ Serve exited with code {result.returncode}: {' '.join(cmd)}")
+                self._fail(f"Serve exited with code {result.returncode}: {' '.join(cmd)}")
         except FileNotFoundError:
-            print("❌ 'hypercorn' executable not found. Is it installed in your environment?")
+            self._fail("'hypercorn' executable not found. Is it installed in your environment?")
         except Exception as exc:
-            print(f"❌ Failed to start Hypercorn: {exc}")
+            self._fail(f"Failed to start Hypercorn: {exc}")
 
 
