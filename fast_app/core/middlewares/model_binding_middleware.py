@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from inspect import signature
-from typing import Any, Awaitable, Callable, NamedTuple, Optional, Type, TYPE_CHECKING
+from typing import Any, Awaitable, Callable, NamedTuple, Type, TYPE_CHECKING
 
 from bson import ObjectId
 
@@ -43,14 +43,14 @@ class ModelBindingMiddleware(Middleware):
 
     For each handler parameter typed as a subclass of `Model`, this middleware
     will attempt to resolve an instance from a corresponding `<name>_id` kwarg
-    (or the same-named kwarg if it's a string id) and inject it under the
+    (or the same-named kwarg containing a string, bytes or ObjectId) and inject it under the
     typed parameter name. It avoids any database work when the handler does not
     request model-typed parameters.
 
     Rules:
     - Only binds when the handler has a parameter annotated with a `Model` subclass.
     - Looks for `<param>_id` in the incoming kwargs; if found, uses it as the id.
-    - Otherwise, if `<param>` exists and is a string, uses it as the id.
+    - Otherwise, use `<param>` if it contains an id.
     - Keeps the original id kwarg only if the handler accepts it; otherwise removes it
       to prevent unexpected keyword errors.
     """
@@ -67,20 +67,18 @@ class ModelBindingMiddleware(Middleware):
         updated_kwargs = dict(kwargs)
 
         for param_name, model_class, id_key, accepts_id_key in bindings:
-            # Determine id source: prefer '<param>_id', else '<param>' if str
-            id_value: Optional[str] = None
-            if id_key in updated_kwargs and isinstance(updated_kwargs[id_key], (str, bytes)):
-                id_value = updated_kwargs[id_key].decode() if isinstance(updated_kwargs[id_key], bytes) else updated_kwargs[id_key]
-            elif param_name in updated_kwargs and isinstance(updated_kwargs[param_name], (str, bytes)):
-                id_value = updated_kwargs[param_name].decode() if isinstance(updated_kwargs[param_name], bytes) else updated_kwargs[param_name]
-
-            # If no id present, skip binding for this parameter
-            if id_value is None:
+            source_key = id_key
+            id_value = updated_kwargs.get(id_key)
+            if not isinstance(id_value, (str, bytes, ObjectId)):
+                source_key = param_name
+                id_value = updated_kwargs.get(param_name)
+            if isinstance(id_value, bytes):
+                id_value = id_value.decode()
+            if not isinstance(id_value, (str, ObjectId)):
                 continue
 
             # If not valid ObjectId
             if not ObjectId.is_valid(id_value):
-                source_key = id_key if id_key in updated_kwargs else param_name
                 message = (
                     f"Invalid ObjectId for URL parameter '{source_key}': '{id_value}'. "
                     "Model binding expects a MongoDB ObjectId from the route parameter."
