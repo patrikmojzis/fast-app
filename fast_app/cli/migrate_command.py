@@ -139,7 +139,9 @@ class MigrateCommand(CommandBase):
 
     def _run_contract(self, contract: Migration, migration_name: str) -> None:
         async def _run() -> Any:
-            contract.boot()
+            setup = contract.boot()
+            if inspect.isawaitable(setup):
+                await setup
             return await contract.migrate()
         try:
             asyncio.run(_run())

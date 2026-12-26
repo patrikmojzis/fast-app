@@ -66,6 +66,8 @@ Available packages live in `fast_app/templates/publish`. If you request an unkno
 
 ### `fast-app migrate`
 
+Both `Migration` and `Seeder` contracts can define a sync or async `boot()` hook. The CLI finishes setup before running the database operation. If setup fails, the operation is skipped.
+
 Run a migration from `app/db/migrations/<name>.py`.
 
 ```bash
