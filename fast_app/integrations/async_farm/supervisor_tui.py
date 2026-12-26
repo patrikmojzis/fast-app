@@ -260,11 +260,12 @@ class SupervisorTUI(App):  # type: ignore[misc]
             self._stop_refresh()
             if self._metrics:
                 self._metrics.update(f"🗂️ Loading tasks snapshot...")
-            try:
-                await self.supervisor.request_tasks_snapshot()
-                await asyncio.sleep(1)
-            except Exception:
-                pass
+            if self.supervisor.workers or self.supervisor.pending_processes:
+                try:
+                    await self.supervisor.request_tasks_snapshot()
+                    await asyncio.sleep(1)
+                except Exception:
+                    pass
             if self._log_view:
                 self._log_view.display = True
             if self._log_heading:
