@@ -25,7 +25,7 @@ class EtagMiddleware(Middleware):
             if (
                 request.method in {"GET", "HEAD"}
                 and response.status_code == 200
-                and request.headers.get('If-None-Match') == etag_value
+                and request.if_none_match.contains_weak(etag_value)
             ):
                 response.status_code = 304
                 response.set_data(b"")

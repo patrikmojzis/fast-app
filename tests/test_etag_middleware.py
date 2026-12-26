@@ -51,3 +51,30 @@ async def test_etag_passes_through_response_tuples() -> None:
     item = await app.test_client().post("/items")
     assert item.status_code == 201
     assert await item.get_json() == {"id": 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+@pytest.mark.parametrize("validator", ['"{tag}"', 'W/"{tag}"', '"old", "{tag}"', "*"])
+async def test_conditional_read_recognizes_http_validators(
+    method: str, validator: str
+) -> None:
+    app = Quart(__name__)
+    register_routes(app, [Route.get("/data", data, middlewares=[EtagMiddleware])])
+    client = app.test_client()
+    first = await client.get("/data")
+    tag = first.headers["ETag"]
+
+    response = await client.open(
+        "/data",
+        method=method,
+        headers={"If-None-Match": validator.format(tag=tag)},
+        json=None,
+    )
+    assert response.status_code == 304
+    assert await response.get_data() == b""
+
+    other = await client.open(
+        "/data", method=method, headers={"If-None-Match": '"different"'}, json=None
+    )
+    assert other.status_code == 200
