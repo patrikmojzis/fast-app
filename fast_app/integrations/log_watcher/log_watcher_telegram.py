@@ -14,7 +14,7 @@ from fast_app.utils.log_errors_checker import (
 
 
 def _escape_markdown(text: str) -> str:
-    special_chars = ['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
+    special_chars = ['\\', '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
     for char in special_chars:
         text = text.replace(char, f'\\{char}')
     return text
@@ -28,6 +28,7 @@ def _format_error_for_telegram(error: LogErrorEntry) -> str:
     if error['traceback']:
         traceback_lines = process_traceback(error['traceback'])
         traceback_text = '\n'.join(traceback_lines)
+        traceback_text = traceback_text.replace("\\", "\\\\").replace("`", "\\`")
         formatted += f"\n*Traceback:*\n```\n{traceback_text}\n```"
 
     return formatted + "\n"
@@ -50,7 +51,7 @@ async def send_log_errors_via_telegram(*log_file_paths: str | Path) -> None:
     if not errors:
         return
 
-    app_name = os.getenv('APP_NAME', 'fast_app').replace('-', '\\-')
+    app_name = _escape_markdown(os.getenv('APP_NAME', 'fast_app'))
     message = f"🚨 *ERROR Alert: {app_name}*\n"
     message += f"*Environment:* {_escape_markdown(env.upper())}\n"
     message += f"*Found {len(errors)} error\\(s\\) in the last {check_minutes} minutes*\n\n"
