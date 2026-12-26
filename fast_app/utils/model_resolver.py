@@ -17,6 +17,9 @@ def get_model_base() -> type["ModelBase"]:
 def resolve_handler_annotation(handler: Callable[..., object], annotation: object) -> object:
     # Postponed annotations store class names as strings. Resolve simple names
     # without evaluating expressions or requiring unrelated hints to resolve.
+    if isinstance(annotation, str) and annotation.startswith(("'", '"')):
+        if annotation.endswith(annotation[0]) and annotation[1:-1].isidentifier():
+            annotation = annotation[1:-1]
     if isinstance(annotation, str):
         return getattr(handler, "__globals__", {}).get(annotation, annotation)
     return annotation
