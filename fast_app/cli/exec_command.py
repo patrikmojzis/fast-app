@@ -155,8 +155,12 @@ def _load_fallback_modules(app_cli_path: Path, module_prefix: str, imported_modu
 def _collect_module_commands(module: ModuleType, results: dict[str, Command]) -> None:
     for obj in module.__dict__.values():
         if isinstance(obj, type) and issubclass(obj, Command) and not inspect.isabstract(obj):
+            # A provider may have passed required constructor arguments.
+            name = getattr(obj, "name", None)
+            if isinstance(name, str) and type(results.get(name)) is obj:
+                continue
             command = obj()
-            # A provider or a re-export may have registered this command already.
+            # Some commands expose their name only on the instance.
             if type(results.get(command.name)) is obj:
                 continue
             _register_command(command, results)
