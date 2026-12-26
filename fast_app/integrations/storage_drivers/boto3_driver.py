@@ -74,7 +74,9 @@ class Boto3Driver(StorageDriver):
             from io import BytesIO
             content = BytesIO(content)
 
-        self._client.upload_fileobj(content, self.bucket, key, ExtraArgs=extra_args)
+        await asyncio.to_thread(
+            self._client.upload_fileobj, content, self.bucket, key, ExtraArgs=extra_args
+        )
         return key
 
 
@@ -94,7 +96,12 @@ class Boto3Driver(StorageDriver):
     async def copy(self, source: str, destination: str) -> bool:
         try:
             copy_source = {"Bucket": self.bucket, "Key": self._key(source)}
-            self._client.copy_object(CopySource=copy_source, Bucket=self.bucket, Key=self._key(destination))
+            await asyncio.to_thread(
+                self._client.copy_object,
+                CopySource=copy_source,
+                Bucket=self.bucket,
+                Key=self._key(destination),
+            )
             return True
         except Exception:
             return False
@@ -167,7 +174,9 @@ class Boto3Driver(StorageDriver):
             key = self._key(path)
             if not key.endswith("/"):
                 key += "/"
-            self._client.put_object(Bucket=self.bucket, Key=key, Body=b"")
+            await asyncio.to_thread(
+                self._client.put_object, Bucket=self.bucket, Key=key, Body=b""
+            )
             return True
         except Exception:
             return False
