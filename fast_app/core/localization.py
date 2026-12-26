@@ -96,7 +96,7 @@ def __(key: str, parameters: Optional[Dict[str, Any]] = None,
     if parameters and isinstance(translation, str):
         try:
             translation = translation.format(**parameters)
-        except (KeyError, ValueError):
+        except (KeyError, IndexError, AttributeError, ValueError):
             pass  # Silent grace - like a missed note that doesn't ruin the performance
     
     return str(translation)
