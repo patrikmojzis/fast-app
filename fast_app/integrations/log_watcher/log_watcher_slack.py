@@ -16,27 +16,25 @@ from fast_app.utils.log_errors_checker import (
 def _format_slack_blocks(app_name: str, env: str, check_minutes: int, errors: List[LogErrorEntry]) -> list[dict]:
     error_count = len(errors)
 
-    blocks: list[dict] = [
-        {
-            "type": "section",
-            "text": {
-                "type": "mrkdwn",
-                "text": f"🚨 *ERROR Alert: {app_name}*\n*Environment: {env.upper()}*\n*Found {error_count} error(s) in the last {check_minutes} minutes*",
-            },
-        }
+    def section(text: str) -> dict:
+        if len(text) > 3000:
+            text = text[:2980] + "… (truncated)"
+            if text.count("```") % 2:
+                text += "\n```"
+        return {"type": "section", "text": {"type": "mrkdwn", "text": text}}
+
+    blocks = [
+        section(
+            f"🚨 *ERROR Alert: {app_name}*\n*Environment: {env.upper()}*\n"
+            f"*Found {error_count} error(s) in the last {check_minutes} minutes*"
+        )
     ]
 
     for i, error in enumerate(errors):
-        if len(str(blocks)) > 35000:
-            blocks.append(
-                {
-                    "type": "section",
-                    "text": {
-                        "type": "mrkdwn",
-                        "text": f"... and {error_count - i} more errors (truncated to fit Slack limits)",
-                    },
-                }
-            )
+        # Leave space for a summary if this is not the final entry.
+        if (len(blocks) >= 49 and i < error_count - 1) or len(str(blocks)) > 35000:
+            remaining = error_count - i
+            blocks.append(section(f"... and {remaining} more errors (truncated to fit Slack limits)"))
             break
 
         error_text = f"*[{error['level']}] * {error['timestamp']}\n"
@@ -48,7 +46,7 @@ def _format_slack_blocks(app_name: str, env: str, check_minutes: int, errors: Li
             traceback_text = "\n".join(traceback_lines)
             error_text += f"\n*Traceback:*\n```\n{traceback_text}\n```"
 
-        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": error_text}})
+        blocks.append(section(error_text))
         if i < len(errors) - 1:
             blocks.append({"type": "divider"})
 
