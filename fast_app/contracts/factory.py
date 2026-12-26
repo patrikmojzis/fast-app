@@ -231,15 +231,14 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
 
     def build_dict(self, **overrides: Any) -> Dict[str, Any]:
         values: Dict[str, Any] = {}
-        remaining = dict(overrides)
         for name, attribute in self._declared_fields.items():
-            if name in remaining:
-                values[name] = remaining.pop(name)
+            if name in overrides:
+                values[name] = overrides.pop(name)
             else:
                 faker = self._get_faker_for(attribute)
                 values[name] = attribute.generate(faker)
-        if remaining:
-            values.update(remaining)
+        if overrides:
+            values.update(overrides)
         return values
 
     def _get_faker_for(self, attribute: FactoryAttribute) -> Optional[_Faker]:
