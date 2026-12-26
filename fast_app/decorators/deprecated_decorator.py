@@ -1,6 +1,8 @@
 import functools
 import inspect
 import warnings
+from typing import Any, Callable, TypeVar, overload
+
 from typing_extensions import deprecated as typing_deprecated
 
 def _deprecate_class(cls, message):
@@ -23,7 +25,19 @@ def _deprecate_class(cls, message):
     deprecated_cls.__init__ = new_init
     return deprecated_cls
 
-def deprecated(reason=None):
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+@overload
+def deprecated(reason: F) -> F: ...
+
+
+@overload
+def deprecated(reason: str | None = None) -> Callable[[F], F]: ...
+
+
+def deprecated(reason: str | Callable[..., Any] | None = None) -> object:
     """
     Decorator to mark functions, methods, or classes as deprecated.
     
