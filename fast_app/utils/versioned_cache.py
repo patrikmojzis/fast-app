@@ -44,14 +44,16 @@ async def _get_async_redis() -> aioredis.Redis:
     if _aredis is not None and _aredis_loop is current_loop:
         return _aredis
 
-    if _aredis is not None:
+    previous = _aredis
+    _aredis = aioredis.Redis.from_url(_redis_url)
+    _aredis_loop = current_loop
+
+    if previous is not None:
         try:
-            await _aredis.aclose()
+            await previous.aclose()
         except Exception:
             pass
 
-    _aredis = aioredis.Redis.from_url(_redis_url)
-    _aredis_loop = current_loop
     return _aredis
 
 
