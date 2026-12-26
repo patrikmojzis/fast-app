@@ -150,7 +150,8 @@ async def list_paginated(model: type['Model'], resource: type['Resource'], *, fi
     }
 
 async def paginate(model: type['Model'], resource: type['Resource'], *, filter: FilterInput | None = None, sort: Optional[list[tuple[str, int]]] = None) -> dict:
-    if request.args.get('search'):
+    _, search = _get_scalar_query_value(request.args, 'search')
+    if search:
         return await search_paginated(model, resource, filter=filter, sort=sort)
     else:
         return await list_paginated(model, resource, filter=filter, sort=sort)

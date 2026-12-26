@@ -89,7 +89,7 @@ async def search():
 
 ### `paginate(Model, Resource, *, filter=None, sort=None)`
 
-Convenience wrapper: checks for `?search=...` and delegates to `search_paginated` or `list_paginated` accordingly.
+A nonempty `?search=...` or `?search[]=...` selects `search_paginated`. The plain key takes precedence, including an explicit empty value. An absent or empty term selects `list_paginated`.
 
 ```python
 async def index():
