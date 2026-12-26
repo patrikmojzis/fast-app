@@ -50,7 +50,7 @@ async def get_db():
     return db
 
 
-async def clear():
+async def clear() -> None:
     global mongo, db
     current_mongo = mongo
     watcher_stopped = False
@@ -58,8 +58,9 @@ async def clear():
         await stop_change_stream_watcher()
         watcher_stopped = True
     finally:
-        mongo = None
-        db = None
+        if mongo is current_mongo:
+            mongo = None
+            db = None
         if current_mongo is not None:
             try:
                 current_mongo.close()
