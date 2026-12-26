@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, IO, List, Optional, Union
 
-from quart import send_file
+from quart import Response, send_file
 
 from fast_app.contracts.storage_driver import StorageDriver
 from fast_app.utils.file_utils import get_mime_type, sanitize_filename
@@ -143,7 +143,7 @@ class DiskDriver(StorageDriver):
         mimetype: Optional[str] = None,
         extra_headers: Optional[Dict[str, str]] = None,
         max_age: Optional[int] = None,
-    ):
+    ) -> Response:
         safe_name = sanitize_filename(filename or path.split("/")[-1])
         content_type = mimetype or get_mime_type(safe_name) or "application/octet-stream"
         abs_path: Path = self.absolute_path(path)

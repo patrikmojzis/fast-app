@@ -2,6 +2,8 @@ import os
 from datetime import datetime
 from typing import Any, Dict, Optional, Union, List, IO, Type
 
+from quart import Response
+
 from fast_app.contracts.storage_driver import StorageDriver
 from fast_app.core.storage_drivers import DiskDriver
 
@@ -125,7 +127,7 @@ class Storage:
         mimetype: Optional[str] = None,
         extra_headers: Optional[Dict[str, str]] = None,
         max_age: Optional[int] = None,
-    ):
+    ) -> Response:
         return await cls.disk(disk).download(
             path,
             filename=filename,

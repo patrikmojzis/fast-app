@@ -1,9 +1,8 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Dict, IO, List, Optional, Union, TYPE_CHECKING
+from typing import Any, Dict, IO, List, Optional, Union
 
-if TYPE_CHECKING:
-    from quart import Response
+from quart import Response
 
 
 class StorageDriver(ABC):
@@ -94,7 +93,7 @@ class StorageDriver(ABC):
         mimetype: Optional[str] = None,
         extra_headers: Optional[Dict[str, str]] = None,
         max_age: Optional[int] = None,
-    ) -> "Response":
+    ) -> Response:
         pass
 
 
