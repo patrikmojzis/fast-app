@@ -1,13 +1,10 @@
-from typing import TYPE_CHECKING
+from fast_app import Factory, Model
 
-from fast_app.contracts.factory import Factory
-
-# Adjust import to your target model
-if TYPE_CHECKING:  # pragma: no cover - template typing aid
-    from app.models.model import Model
+# For the examples below, import Faker, Function and Value from fast_app.contracts.factory.
+# Replace Model with your specific model for more precise type hints.
 
 
-class NewClass(Factory['Model']):
+class NewClass(Factory[Model]):
 
     # Define default attributes here
     # example_field = Faker("name")
