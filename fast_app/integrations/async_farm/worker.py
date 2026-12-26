@@ -144,8 +144,13 @@ class AsyncFarmWorker:
         task.add_success_callback(lambda t, r: self.on_task_success(t, r))
         task.add_failure_callback(lambda t, e: self.on_task_failure(t, e))
 
-        await self.publish_start_task_event(task)
-        await task.run()
+        try:
+            await self.publish_start_task_event(task)
+            await task.run()
+        except (Exception, asyncio.CancelledError):
+            if task.asyncio_task is None:
+                self.tasks.discard(task)
+            raise
         
 
     async def on_control_message(self, message: aio_pika.IncomingMessage) -> None:
