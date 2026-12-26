@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Callable, List, Type, cast
+from typing import TYPE_CHECKING, Callable, List, Type
 
 from quart import Quart
 
@@ -19,25 +19,18 @@ def apply_middleware_chain(handler: Callable, middlewares: list[Middleware | Typ
     
     wrapped_handler = handler
     for middleware in reversed(middlewares):  # Apply middlewares in reverse order so they execute in correct order
-        resolved_middleware: Callable
-        # Allow passing middleware classes, instances, or plain callables
-        if isinstance(middleware, type) and issubclass(middleware, Middleware):
-            resolved_middleware = middleware()  # type: ignore[call-arg]
-        else:
-            resolved_middleware = middleware  # type: ignore[assignment]
-
-        if isinstance(resolved_middleware, Middleware) or callable(resolved_middleware):
-            wrapped_handler = resolved_middleware(wrapped_handler)  # type: ignore[misc]
-        else:
+        resolved_middleware = resolve_middleware(middleware)
+        if not callable(resolved_middleware):
             raise ValueError("Middleware must be a Middleware subclass/instance or a callable")
-    
+        wrapped_handler = resolved_middleware(wrapped_handler)
+
     return wrapped_handler
 
 
 def resolve_middleware(middleware: Middleware | Type[Middleware] | Callable) -> Middleware | Callable:
     if isinstance(middleware, type) and issubclass(middleware, Middleware):
-        return middleware()  # type: ignore[call-arg]
-    return middleware  # type: ignore[return-value]
+        return middleware()
+    return middleware
 
 
 def split_route_middlewares_by_phase(
@@ -51,11 +44,11 @@ def split_route_middlewares_by_phase(
         resolved = resolve_middleware(middleware)
         phase = getattr(resolved, "phase", "post_validation")
         if phase == "pre_binding":
-            pre_binding.append(cast(Middleware | Callable, resolved))
+            pre_binding.append(resolved)
         elif phase == "pre_validation":
-            pre_validation.append(cast(Middleware | Callable, resolved))
+            pre_validation.append(resolved)
         else:
-            post_validation.append(cast(Middleware | Callable, resolved))
+            post_validation.append(resolved)
 
     return pre_binding, pre_validation, post_validation
 
