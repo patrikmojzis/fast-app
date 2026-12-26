@@ -185,6 +185,8 @@ def sanitize_filename(filename: str, max_length: int = 255) -> str:
     if len(filename) > max_length:
         name, ext = os.path.splitext(filename)
         max_name_length = max_length - len(ext)
+        if max_name_length < 0:
+            return name[:max(0, max_length)]
         filename = name[:max_name_length] + ext
     
     return filename.strip()
