@@ -53,3 +53,32 @@ def test_discovery_keeps_provider_instance_and_collects_other_commands() -> None
     vars(other).update(AnotherReport=AnotherReport)
     with pytest.raises(ValueError, match="Duplicate app command: report"):
         _collect_module_commands(other, commands)
+
+
+def test_provider_command_with_constructor_arguments_is_not_rebuilt() -> None:
+    class Report(Command):
+        name = "report"
+        help = "Generate a report"
+
+        def __init__(self, path: str) -> None:
+            self.path = path
+
+        async def execute(self, args: argparse.Namespace) -> None:
+            pass
+
+    class Ping(Command):
+        name = "ping"
+        help = "Check connection"
+
+        async def execute(self, args: argparse.Namespace) -> None:
+            pass
+
+    report = Report("out")
+    commands: dict[str, Command] = {"report": report}
+    module = ModuleType("commands")
+    vars(module).update(Report=Report, Ping=Ping)
+
+    _collect_module_commands(module, commands)
+
+    assert commands["report"] is report
+    assert isinstance(commands["ping"], Ping)
