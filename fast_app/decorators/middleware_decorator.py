@@ -1,10 +1,16 @@
 import inspect
-from typing import Type, Callable, Union
+from typing import Any, Awaitable, Callable, ParamSpec, Type, Union
 
 from fast_app.contracts.middleware import Middleware
 
 
-def middleware(middleware_class_or_instance: Union[Type[Middleware], Middleware]):
+P = ParamSpec("P")
+Handler = Callable[P, Awaitable[Any]]
+
+
+def middleware(
+    middleware_class_or_instance: Union[Type[Middleware], Middleware],
+) -> Callable[[Handler[P]], Handler[P]]:
     """
     Decorator to apply a middleware class or instance to a controller method
     
@@ -17,7 +23,7 @@ def middleware(middleware_class_or_instance: Union[Type[Middleware], Middleware]
         async def my_controller_method():
             return jsonify({"data": "example"})
     """
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Handler[P]) -> Handler[P]:
         # Check if it's a class or instance
         if inspect.isclass(middleware_class_or_instance):
             # It's a class, check inheritance and instantiate
