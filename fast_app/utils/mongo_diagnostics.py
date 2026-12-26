@@ -1109,7 +1109,10 @@ def _extract_sort_fields(value: Any) -> list[tuple[str, int]]:
         field_name = str(field)
         if field_name.startswith("$"):
             continue
-        fields.append((field_name, -1 if direction == -1 else 1))
+        if direction not in (1, -1):
+            # A metadata sort cannot be represented by an ordinary index key.
+            break
+        fields.append((field_name, direction))
     return fields
 
 
