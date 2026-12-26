@@ -19,10 +19,11 @@ class PublishCommand(CommandBase):
     
     @property
     def help(self) -> str:
-        return "Publish predefined packages"
+        return "Publish predefined packages (overwrites matching files)"
     
     def configure_parser(self, parser: argparse.ArgumentParser) -> None:
         """Configure publish command arguments."""
+        parser.description = self.help
         parser.add_argument("package", help="Package name to publish")
     
     def execute(self, args: argparse.Namespace) -> None:
