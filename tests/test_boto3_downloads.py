@@ -76,3 +76,19 @@ async def test_get_offloads_request_and_body_read(
     monkeypatch.setattr(disk._client, "get_object", get_object)
     assert await disk.get("/file.txt") == b"contents"
     assert body.closed
+
+
+@pytest.mark.asyncio
+async def test_interrupted_download_closes_a_retained_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    body = BytesIO(b"contents")
+    disk = driver_with_body(monkeypatch, body)
+    stream = disk.stream("file.txt", chunk_size=3)
+    monkeypatch.setattr(disk, "stream", lambda path: stream)
+
+    response = await disk.download("file.txt")
+    async with response.response as chunks:
+        assert await anext(aiter(chunks)) == b"con"
+        assert not body.closed
+    assert body.closed

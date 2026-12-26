@@ -205,8 +205,7 @@ class Boto3Driver(StorageDriver):
         disposition = "inline" if inline else "attachment"
 
         def generate():
-            for chunk in self.stream(path):
-                yield chunk
+            yield from self.stream(path)
 
         headers = {
             "Content-Disposition": f'{disposition}; filename="{safe_name}"',
