@@ -25,7 +25,7 @@ Scaffold the starter project (using templates under `fast_app/templates/project_
 fast-app init
 ```
 
-Copies the template files into the current directory and prints suggested next steps.
+Run this in an empty project directory. Matching files, including an existing `README.md`, are overwritten without a prompt.
 
 ### `fast-app make`
 
@@ -56,7 +56,7 @@ fast-app make observer UserObserver --path app/observers/custom
 
 ### `fast-app publish`
 
-Copy optional packaged modules into your project.
+Copy optional packaged modules into your project. Save local edits first. Publishing again overwrites matching files, including any customized channel or Socket.IO modules.
 
 ```bash
 fast-app publish <package>

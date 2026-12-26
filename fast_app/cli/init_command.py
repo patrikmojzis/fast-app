@@ -19,7 +19,10 @@ class InitCommand(CommandBase):
     
     @property
     def help(self) -> str:
-        return "Initialize a new FastApp project"
+        return "Initialize a new FastApp project (overwrites matching files)"
+
+    def configure_parser(self, parser: argparse.ArgumentParser) -> None:
+        parser.description = self.help
     
     def execute(self, args: argparse.Namespace) -> None:
         """Initialize project in current directory."""

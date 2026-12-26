@@ -14,7 +14,7 @@ pip install "git+https://github.com/patrikmojzis/fast-app"
 
 ## Initialize a project
 
-FastApp scaffolds a complete project structure with one command:
+Start in an empty project directory. FastApp writes the starter files to the current directory and overwrites matching files without prompting.
 
 ```bash
 fast-app init
