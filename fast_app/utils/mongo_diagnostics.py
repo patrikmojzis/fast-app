@@ -601,6 +601,7 @@ async def capture_profile_report(
     namespace_indexes = await _collect_namespace_indexes(
         db,
         raw_docs,
+        include_writes=include_writes,
         database=db.name,
         namespace_filters=namespace_filters,
         exclude_namespace_filters=exclude_namespace_filters,
@@ -945,11 +946,13 @@ async def _collect_namespace_indexes(
     database: str,
     namespace_filters: list[str] | None,
     exclude_namespace_filters: list[str] | None,
+    include_writes: bool = False,
 ) -> dict[str, list[list[MongoIndexKey]]]:
     namespaces = {
         namespace
         for raw_doc in raw_docs
         if isinstance(raw_doc, dict)
+        if include_writes or _is_read_operation(_extract_operation_name(raw_doc))
         for namespace in [str(raw_doc.get("ns") or "")]
         if namespace.startswith(f"{database}.")
         and not namespace.startswith(f"{database}.system.")
