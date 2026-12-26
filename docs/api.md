@@ -154,7 +154,8 @@ Raises `AppException` if called outside a request context.
 
 ## Tips
 
-- Use `partial=True` in `validate_request` / `validate_query` for PATCH endpoints to skip unset fields.
+- For PATCH requests, give omittable fields a default in the schema. Pydantic still checks required fields with `partial=True`.
+- With `partial=True`, `g.validated` and `g.validated_query` contain only supplied fields, including explicit JSON `null` for nullable fields. The returned schema still has its defaults. Use `patch.model_dump(exclude_unset=True)` to pass just the submitted changes to `model.update()`.
 - `list_paginated()` runs `model.count()` and `model.find()` concurrently with separate filter dictionaries. Nested values are shared, so replace them instead of mutating them in `query_modifier()`.
 - Schema-based filters leverage async rule validation, so you can enforce relational constraints (e.g., `ExistsValidatorRule`) before hitting the database.
 
