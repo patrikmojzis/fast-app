@@ -1,9 +1,6 @@
-from typing import TYPE_CHECKING, Union
+from typing import Union
 
-from fast_app import BroadcastEvent
-
-if TYPE_CHECKING:
-    from fast_app import Room
+from fast_app import BroadcastEvent, Room
 
 
 class NewClass(BroadcastEvent):
@@ -13,8 +10,6 @@ class NewClass(BroadcastEvent):
     # description: str = Field(..., description="The description of the event")
     # ...
     # or define broadcast_as() 
-    
-    async def broadcast_on(self) -> Union[str, 'Room']:
+
+    async def broadcast_on(self) -> Union[str, Room]:
         return 'room_name'
-
-

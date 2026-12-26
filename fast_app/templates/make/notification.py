@@ -1,14 +1,11 @@
-from typing import TYPE_CHECKING
+from typing import Any
 
-from fast_app import Notification
-
-if TYPE_CHECKING:
-    from fast_app import Model, NotificationChannel
+from fast_app import Model, Notification, NotificationChannel
 
 
 class NewClass(Notification):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
-    def via(self, notifiable: 'Model') -> list['NotificationChannel']:
+    def via(self, notifiable: Model) -> list[NotificationChannel]:
         return []
