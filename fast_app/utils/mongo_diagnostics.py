@@ -709,9 +709,9 @@ def build_profile_report(
         plan_summary = str(raw_doc.get("planSummary") or "-")
         shape_info = _extract_shape_info(raw_doc, operation)
         signature = (namespace, operation, plan_summary, shape_info)
-        bucket = findings_by_signature.setdefault(
-            signature,
-            {
+        bucket = findings_by_signature.get(signature)
+        if bucket is None:
+            bucket = findings_by_signature[signature] = {
                 "namespace": namespace,
                 "operation": operation,
                 "plan_summary": plan_summary,
@@ -724,8 +724,7 @@ def build_profile_report(
                 "keys_examined": 0,
                 "nreturned": 0,
                 "num_yields": 0,
-            },
-        )
+            }
         millis = _int(raw_doc.get("millis"))
         bucket["count"] += 1
         bucket["total_millis"] += millis
