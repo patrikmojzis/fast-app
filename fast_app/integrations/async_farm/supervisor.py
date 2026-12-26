@@ -6,6 +6,7 @@ import os
 import signal
 import sys
 import time
+import uuid
 from multiprocessing import Process
 from typing import Dict, List, Optional, TypedDict
 
@@ -59,7 +60,7 @@ class AsyncFarmSupervisor:
         self.heartbeat_interval_s = int(os.getenv("HEARTBEAT_INTERVAL_S", "1"))
 
         # State
-        self.supervisor_id = f"supervisor_{os.getpid()}_{int(time.time())}"
+        self.supervisor_id = f"supervisor_{os.getpid()}_{int(time.time())}_{uuid.uuid4().hex}"
         self.workers: Worker = {}  # associated workers
         self.pending_processes: List[Process] = []  # just spawned workers
         self.shutdown_requested = False
@@ -245,7 +246,6 @@ class AsyncFarmSupervisor:
         })
 
     async def request_tasks_snapshot(self) -> str:
-        import uuid
         request_id = uuid.uuid4().hex
         await self.publish_to_workers({
             "type": "tasks_snapshot_request",

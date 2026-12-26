@@ -55,6 +55,8 @@ All values hydrate from environment variables at supervisor start. Tweaking them
 
 Workers reciprocate by cancelling their job consumers, draining in-flight tasks (bounded by the largest soft timeout), and recording completion snapshots.
 
+Supervisor IDs include a unique suffix so containers with the same PID can start simultaneously. Treat the full ID as an opaque value when correlating control messages.
+
 ## Worker Execution Model
 
 Each worker keeps a bounded number of concurrent tasks (`PREFETCH_PER_WORKER`, default 10). For every message:
