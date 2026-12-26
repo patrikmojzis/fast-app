@@ -34,7 +34,7 @@ _LOCALE_PATH = os.getenv('LOCALE_PATH', os.path.join(os.getcwd(), 'lang'))
 _LocaleKey = define_key[str]("locale", default=_LOCALE_DEFAULT, require_picklable=True)
 
 
-def _get_nested(data: Dict[str, Any], key: str) -> Optional[str]:
+def _get_nested(data: Dict[str, Any], key: str) -> object | None:
     """Navigate nested dict with dot notation. Pure function, no side effects."""
     current = data
     for part in key.split('.'):
@@ -79,19 +79,21 @@ def __(key: str, parameters: Optional[Dict[str, Any]] = None,
         __('missing', default='Not found')         # With fallback
         __('title', locale='es')                   # Force locale
     """
-    current_locale = locale or context.get(_LocaleKey, _LOCALE_DEFAULT)
-    
-    # Try current locale first
-    translation = _get_nested(_load_locale(current_locale), key)
-    
-    # Fallback to default locale if needed and different
-    if translation is None and current_locale != _LOCALE_FALLBACK:
-        translation = _get_nested(_load_locale(_LOCALE_FALLBACK), key)
-    
-    # Final fallback to default or key itself
+    translation = _lookup(key, locale)
     if translation is None:
         translation = key if default is None else default
-    
+    return _format_translation(translation, parameters)
+
+
+def _lookup(key: str, locale: Optional[str] = None) -> object | None:
+    current_locale = locale or get_locale()
+    translation = _get_nested(_load_locale(current_locale), key)
+    if translation is None and current_locale != _LOCALE_FALLBACK:
+        translation = _get_nested(_load_locale(_LOCALE_FALLBACK), key)
+    return translation
+
+
+def _format_translation(translation: object, parameters: Optional[Dict[str, Any]]) -> str:
     # Apply parameters if provided - fail gracefully
     if parameters and isinstance(translation, str):
         try:
@@ -167,9 +169,9 @@ def trans_choice(key: str, count: int, parameters: Optional[Dict[str, Any]] = No
     
     # Try plural form for count != 1
     if count != 1:
-        plural_translation = __(f"{key}_plural", params, default=None)
-        if plural_translation != f"{key}_plural":  # Found a real translation
-            return plural_translation
+        plural_translation = _lookup(f"{key}_plural")
+        if plural_translation is not None:
+            return _format_translation(plural_translation, params)
     
     # Fallback to singular
     return __(key, params)

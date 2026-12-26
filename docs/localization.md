@@ -58,7 +58,7 @@ subject = t("subject")
 - Limitation: keys containing dots are treated as nested paths. That means `"messages.welcome"` resolves `{"messages": {"welcome": "..."}}`, not a literal key named `"messages.welcome"`.
 
 ### Handle plurals
-- `trans_choice("cart_count", count, {"count": count})` automatically checks `cart_count_plural` when `count != 1` and otherwise reuses `cart_count`.
+- `trans_choice("cart_count", count, {"count": count})` automatically checks `cart_count_plural` when `count != 1` and otherwise reuses `cart_count`. If the plural is missing, the singular key is used. For example, `trans_choice("{count} messages", 3)` returns `"3 messages"` if neither key is translated.
 
 ### Environment cheat sheet
 - `LOCALE_PATH`: absolute or relative path to my JSON files (defaults to `<cwd>/lang`).
