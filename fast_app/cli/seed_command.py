@@ -9,7 +9,7 @@ import importlib.util
 import inspect
 from pathlib import Path
 from types import ModuleType
-from typing import Callable, Optional, Any
+from typing import Callable, Optional, Any, TypeGuard
 
 from fast_app.contracts.seeder import Seeder
 from fast_app.utils.file_utils import resolve_cli_path
@@ -108,15 +108,16 @@ class SeedCommand(CommandBase):
         for class_name in (seeder_name, "Seeder"):
             cls = getattr(module, class_name, None)
             if self._is_contract_candidate(cls, module):
-                return cls()  # type: ignore[call-arg]
+                return cls()
 
-        candidates = [
+        candidates = {
             value
             for value in vars(module).values()
             if self._is_contract_candidate(value, module)
-        ]
+        }
         if len(candidates) == 1:
-            return candidates[0]()  # type: ignore[call-arg]
+            candidate = candidates.pop()
+            return candidate()
         if len(candidates) > 1:
             names = ", ".join(sorted(candidate.__name__ for candidate in candidates))
             raise ValueError(
@@ -125,7 +126,7 @@ class SeedCommand(CommandBase):
             )
         return None
 
-    def _is_contract_candidate(self, value: object, module: ModuleType) -> bool:
+    def _is_contract_candidate(self, value: object, module: ModuleType) -> TypeGuard[type[Seeder]]:
         return (
             isinstance(value, type)
             and value is not Seeder
