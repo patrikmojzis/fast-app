@@ -130,10 +130,12 @@ def gather_error_entries(*, check_minutes: int, log_file_paths: Iterable[Path] |
 
     If `log_file_paths` is None or empty, uses the default configured log file.
     """
-    if log_file_paths:
-        errors: List[LogErrorEntry] = []
-        for p in log_file_paths:
-            checker = LogErrorsChecker(check_minutes=check_minutes, log_file_path=Path(p))
-            errors.extend(checker.get_error_entries())
-        return errors
-    return LogErrorsChecker(check_minutes=check_minutes).get_error_entries()
+    errors: List[LogErrorEntry] = []
+    found_path = False
+    for path in log_file_paths or ():
+        found_path = True
+        checker = LogErrorsChecker(check_minutes=check_minutes, log_file_path=Path(path))
+        errors.extend(checker.get_error_entries())
+    if not found_path:
+        return LogErrorsChecker(check_minutes=check_minutes).get_error_entries()
+    return errors
