@@ -46,8 +46,10 @@ def import_from_path(path: str) -> Any:
             module = importlib.import_module(module_name)
             attrs = parts[i:]
             break
-        except ModuleNotFoundError:
-            continue
+        except ModuleNotFoundError as exc:
+            if exc.name and (module_name == exc.name or module_name.startswith(exc.name + ".")):
+                continue
+            raise
 
     if module is None:
         # Fallback: try typical split once
