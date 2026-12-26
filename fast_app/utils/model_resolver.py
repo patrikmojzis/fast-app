@@ -105,11 +105,16 @@ def resolve_model_from_name(
 
     candidates = _candidate_model_paths(name, normalized, module_hint=module_hint)
     last_error: Optional[Exception] = None
+    import_error: Optional[Exception] = None
     for module_name, class_name in candidates:
         try:
             module = sys.modules.get(module_name) or importlib.import_module(module_name)
         except Exception as exc:
             last_error = exc
+            if isinstance(exc, ModuleNotFoundError) and exc.name:
+                if module_name == exc.name or module_name.startswith(exc.name + "."):
+                    continue
+            import_error = exc
             continue
         model_cls = getattr(module, class_name, None)
         if isinstance(model_cls, type) and issubclass(model_cls, model_base):
@@ -117,7 +122,7 @@ def resolve_model_from_name(
 
     raise ValueError(
         f"Unable to resolve model '{name}'. Tried modules {[c[0] for c in candidates]}."
-    ) from last_error
+    ) from (import_error if import_error is not None else last_error)
 
 
 def _iter_model_subclasses(base: type) -> Iterable[type]:
