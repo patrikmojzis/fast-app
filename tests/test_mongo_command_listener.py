@@ -61,3 +61,13 @@ def test_command_listener_invalidates_collection_keys(
     DatabaseCacheFlusher().started(event)
 
     assert sorted(increments) == sorted(expected)
+
+
+def test_listener_uses_the_driver_event_types() -> None:
+    from typing import get_type_hints
+
+    from pymongo.monitoring import CommandFailedEvent, CommandSucceededEvent
+
+    assert get_type_hints(DatabaseCacheFlusher.started)["event"] is CommandStartedEvent
+    assert get_type_hints(DatabaseCacheFlusher.succeeded)["event"] is CommandSucceededEvent
+    assert get_type_hints(DatabaseCacheFlusher.failed)["event"] is CommandFailedEvent
