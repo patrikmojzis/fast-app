@@ -134,6 +134,10 @@ class SupervisorTUI(App):  # type: ignore[misc]
                 self._metrics.update(metrics_text)
 
             if self._table:
+                selected = None
+                if self._table.row_count:
+                    cursor = self._table.cursor_coordinate
+                    selected = self._table.coordinate_to_cell_key(cursor).row_key.value
                 self._table.clear(columns=True)
                 self._table.add_columns("Worker", "PID", "Active", "Completed", "Uptime")
                 for worker_id, state in sup.workers.items():
@@ -144,7 +148,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
                     start_ts = float(state.get("start_timestamp") or now)
                     uptime = _format_seconds_delta(now - start_ts)
                     icon = "🟢" if last_hb and now - float(last_hb) <= 3 * max(1, self.supervisor.heartbeat_interval_s) else "🟠"
-                    self._table.add_row(f"{icon} {worker_id}", str(pid), str(active), completed, uptime)
+                    self._table.add_row(f"{icon} {worker_id}", str(pid), str(active), completed, uptime, key=worker_id)
+                if selected is not None and selected in sup.workers:
+                    self._table.move_cursor(row=self._table.get_row_index(selected))
             if self._log_view:
                 self._log_view.clear()
         else:
