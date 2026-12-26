@@ -3,7 +3,7 @@
 Drop translations into JSON files and reach for them anywhere in my app with a tiny helper. The locale lives in context, so each request transparently picks up its own language without extra plumbing.
 
 ### Prepare translations
-- Create a `lang/` directory (the default lookup path) next to my entry point or point the helper elsewhere with `set_locale_path()` or `LOCALE_PATH`.
+- Create a `lang/` directory in the working directory where you start the process. Use `LOCALE_PATH` before importing FastApp or `set_locale_path()` at runtime for a different directory.
 - Add `<locale>.json` files such as `lang/en.json`. Dot keys map to nested dictionaries:
 
   ```json
@@ -17,7 +17,7 @@ Drop translations into JSON files and reach for them anywhere in my app with a t
   ```
 
 ### Pick the locale
-- `LOCALE_DEFAULT` decides the starting locale (defaults to `en`). Override it in `.env` or at runtime with `set_locale("cs")`. The value is stored in a context variable, so each async task or request keeps its own setting.
+- `LOCALE_DEFAULT` decides the starting locale (defaults to `en`). Set it in the process environment before importing FastApp or call `set_locale("cs")` at runtime. The value is stored in a context variable, so each async task or request keeps its own setting.
 - `LOCALE_FALLBACK` (defaults to `en`) provides a second chance when the active locale lacks a key.
 - Switching directories with `set_locale_path()` clears cached translations. If files change in the same directory, call `clear_cache()`.
 
@@ -66,6 +66,6 @@ subject = t("subject")
 - `LOCALE_FALLBACK`: locale used when the active one misses a key.
 
 TLDR: 
-- Drop JSON files in `app/lang` (e.g. `en.json`),
+- Drop JSON files in `lang/` (e.g. `lang/en.json`),
 - Set the locale per request when necessary with `set_locale("en")` or env `LOCALE_DEFAULT`
 - Call `__()` or `trans_choice()` wherever you need translated strings.
