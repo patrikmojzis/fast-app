@@ -308,8 +308,8 @@ class AsyncFarmWorker:
         )
         logging.debug(f"[WORKER] Waiting for tasks {grace_period_s} s...")
         deadline = time.time() + float(grace_period_s)
-        while self.tasks and time.time() < deadline:
-            await asyncio.sleep(0.2)
+        while self.tasks and (remaining := deadline - time.time()) > 0:
+            await asyncio.sleep(min(0.2, remaining))
 
         self.keep_alive = False
 
