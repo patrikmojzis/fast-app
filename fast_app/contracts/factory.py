@@ -109,9 +109,9 @@ class FactoryMeta(type):
     def __new__(mcls, name: str, bases: tuple[type, ...], attrs: dict[str, Any]):
         declared: dict[str, FactoryAttribute] = {}
         for base in bases:
-            base_fields = getattr(base, "_declared_fields", None)
-            if base_fields:
-                declared.update({k: v.clone() for k, v in base_fields.items()})
+            for field_name, field in getattr(base, "_declared_fields", {}).items():
+                if field_name not in declared:
+                    declared[field_name] = field.clone()
 
         for attr_name, value in list(attrs.items()):
             if isinstance(value, FactoryAttribute):

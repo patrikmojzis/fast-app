@@ -169,3 +169,22 @@ def test_factory_values_do_not_share_nested_defaults() -> None:
 
     assert second.settings == {"tags": []}
     assert factory.build_dict()["settings"] == {"tags": []}
+
+
+def test_factory_field_conflicts_follow_base_order() -> None:
+    class Primary(BusinessFactory):
+        name = Value("primary")
+
+    class Secondary(BusinessFactory):
+        name = Value("secondary")
+
+    class Combined(Primary, Secondary):
+        pass
+
+    class Custom(Primary, Secondary):
+        name = Value("custom")
+
+    assert Combined(Business).build().name == "primary"
+    assert Combined.name is not Primary.name
+    assert Custom(Business).build().name == "custom"
+    assert Secondary(Business).build().name == "secondary"
