@@ -140,3 +140,23 @@ async def test_refresh_ignores_unknown_db_fields_that_collide_with_read_only_pro
     assert model.name == "Bob"
     assert model.refresh_token == "issued-token"
     assert model.clean == {}
+
+
+def test_falsey_callable_still_normalizes_dirty_values() -> None:
+    class CanonicalName:
+        def __bool__(self) -> bool:
+            return False
+
+        def __call__(self, value: str) -> str:
+            return value.casefold()
+
+    class Contact(Model):
+        name: str
+        compare_normalizers = {"name": CanonicalName()}
+
+    item = Contact(_id=ObjectId(), name="Alice")
+    item.name = "alice"
+    assert item.is_touched("name")
+    assert item.dirty_fields() == set()
+    item.name = "Bob"
+    assert item.dirty_fields() == {"name"}
