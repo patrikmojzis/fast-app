@@ -63,7 +63,7 @@ Each worker keeps a bounded number of concurrent tasks (`PREFETCH_PER_WORKER`, d
 2. Register lifecycle callbacks for success/failure/timeouts.
 3. Execute the callable (async natively or offloaded to a thread).
 4. Capture stdout/stderr/logging and attach to the task snapshot.
-5. Ack the message once callbacks finish.
+5. On normal completion or failure, acknowledge the message and run the bookkeeping callback. The success or failure callback then receives the result or exception. Acknowledgement alone does not mean the job succeeded.
 
 Timeout handling:
 
