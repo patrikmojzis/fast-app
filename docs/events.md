@@ -105,9 +105,9 @@ async def create_chat():
 
 ### How dispatch works
 
-1. `dispatch(event)` serializes the event and enqueues each registered listener via `fast_app.core.queue.queue`.
-2. If `QUEUE_DRIVER=async_farm`, listeners execute on worker processes managed by `fast-app work`.
-3. If `QUEUE_DRIVER=sync`, listeners run immediately in-process (useful for tests or lightweight deployments).
+1. `await dispatch(event)` queues each listener in registration order. A successful return means all listeners have been scheduled or published.
+2. With `QUEUE_DRIVER=async_farm`, the publisher serializes the job and workers managed by `fast-app work` execute it.
+3. With `QUEUE_DRIVER=sync`, listener coroutines run as background tasks on the current event loop. They may still be running when `dispatch` returns. Use `await dispatch_now(event)` when the caller needs their side effects before continuing.
 
 Context variables (`fast_app.core.context.context`) are preserved, so listeners have access to the same user/locale/etc. that was active when the event was dispatched.
 
