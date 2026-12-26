@@ -118,7 +118,7 @@ async def build_index_sync_plan(db: Any, models: list[type[Model]]) -> IndexSync
                 missing.append(declared)
                 continue
 
-            if _declared_index_signature(declared) == _existing_index_signature(existing):
+            if _declared_index_signature(declared) == _existing_index_signature(existing, declared):
                 unchanged.append(declared.name)
             else:
                 changed.append((declared, existing))
@@ -268,15 +268,37 @@ def _declared_index_signature(index: Index) -> tuple[Any, ...]:
     )
 
 
-def _existing_index_signature(existing: dict[str, Any]) -> tuple[Any, ...]:
+def _existing_index_signature(
+    existing: dict[str, Any], declared: Index | None = None
+) -> tuple[Any, ...]:
+    keys = _normalise_keys(existing.get("key", {}))
+    if declared is not None and ("_fts", "text") in keys:
+        # MongoDB stores adjacent text fields as a single pair of internal keys.
+        start = keys.index(("_fts", "text"))
+        text_keys = tuple(key for key in declared.keys if key[1] == "text")
+        weights = {field: 1 for field, _ in text_keys}
+        if (
+            text_keys
+            and len(weights) == len(text_keys)
+            and keys[start : start + 2] == (("_fts", "text"), ("_ftsx", 1))
+            and existing.get("weights") == weights
+            and existing.get("default_language") == "english"
+            and existing.get("language_override") == "language"
+        ):
+            keys = keys[:start] + text_keys + keys[start + 2 :]
+
+    collation = existing.get("collation")
+    if collation is None and declared is not None and declared.collation == {"locale": "simple"}:
+        collation = declared.collation
+
     return (
-        _normalise_keys(existing.get("key", {})),
+        keys,
         bool(existing.get("unique", False)),
         bool(existing.get("sparse", False)),
         bool(existing.get("hidden", False)),
         _normalise_value(existing.get("partialFilterExpression")),
         existing.get("expireAfterSeconds"),
-        _normalise_value(existing.get("collation")),
+        _normalise_value(collation),
     )
 
 
