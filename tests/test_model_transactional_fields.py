@@ -162,6 +162,7 @@ async def test_inserts_and_counter_commit_or_roll_back_together(replica: None) -
     timestamp = datetime(2026, 1, 1, microsecond=123456, tzinfo=UTC)
     first = await Ticket.create({"created_at": timestamp})
     stored = await db.ticket.find_one({"_id": first.id})
+    assert stored is not None
     assert stored["created_at"] == first.created_at
     assert stored["number"] == first.number == 1
     batch: list[dict[str, Any]] = [{}, {"_id": first.id}]
@@ -170,7 +171,9 @@ async def test_inserts_and_counter_commit_or_roll_back_together(replica: None) -
     assert error.value.details["writeErrors"][0]["code"] == 11000
     assert batch == [{}, {"_id": first.id}]
     assert await db.ticket.count_documents({}) == 1
-    assert (await db.counters.find_one({"_id": "ticket"}))["value"] == 1
+    counter = await db.counters.find_one({"_id": "ticket"})
+    assert counter is not None
+    assert counter["value"] == 1
 
     batch = [{}, {}]
     await Ticket.insert_many(batch)
@@ -179,4 +182,6 @@ async def test_inserts_and_counter_commit_or_roll_back_together(replica: None) -
     tickets = await asyncio.gather(*(Ticket.create({}) for _ in range(4)))
     assert sorted(ticket.number for ticket in tickets) == [4, 5, 6, 7]
     assert await db.ticket.count_documents({}) == 7
-    assert (await db.counters.find_one({"_id": "ticket"}))["value"] == 7
+    counter = await db.counters.find_one({"_id": "ticket"})
+    assert counter is not None
+    assert counter["value"] == 7

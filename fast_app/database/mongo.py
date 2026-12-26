@@ -36,17 +36,19 @@ async def setup_mongo():
     await maybe_start_change_stream_watcher(db)
 
 
-async def get_mongo():
+async def get_mongo() -> AsyncIOMotorClient:
     global mongo
     if mongo is None:
         await setup_mongo()
+        assert mongo is not None
     return mongo
 
 
-async def get_db():
+async def get_db() -> AsyncIOMotorDatabase:
     global db
     if db is None:
         await setup_mongo()
+        assert db is not None
     return db
 
 
