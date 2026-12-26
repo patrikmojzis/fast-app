@@ -211,12 +211,6 @@ class MongoCommand(CommandBase):
                 return
 
             if args.action == "profile":
-                if not args.dangerously_enable_profiler:
-                    print(
-                        "Mongo profile requires --dangerously-enable-profiler because it "
-                        "temporarily changes the selected database profiler state."
-                    )
-                    raise SystemExit(2)
                 asyncio.run(self._profile(args, client, database))
                 return
 
@@ -319,6 +313,12 @@ class MongoCommand(CommandBase):
             raise SystemExit(2)
         if not 0.0 <= args.sample_rate <= 1.0:
             print("Mongo command failed: --sample-rate must be between 0.0 and 1.0.")
+            raise SystemExit(2)
+        if not args.dangerously_enable_profiler:
+            print(
+                "Mongo profile requires --dangerously-enable-profiler because it "
+                "temporarily changes the selected database profiler state."
+            )
             raise SystemExit(2)
 
     @staticmethod
