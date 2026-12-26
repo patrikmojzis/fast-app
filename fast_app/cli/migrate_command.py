@@ -73,7 +73,7 @@ class MigrateCommand(CommandBase):
             return
 
         self._fail(
-            "No migration entry found. Provide a Migration class with async migrate(), "
+            "No migration entry found. Provide a Migration class with migrate(), "
             "a single local Migration subclass, or legacy `migrate()`/`run()`."
         )
 
@@ -140,7 +140,10 @@ class MigrateCommand(CommandBase):
     def _run_contract(self, contract: Migration, migration_name: str) -> None:
         async def _run() -> Any:
             contract.boot()
-            return await contract.migrate()
+            result = contract.migrate()
+            if inspect.isawaitable(result):
+                return await result
+            return result
         try:
             asyncio.run(_run())
             print(f"✅ Migration executed: {migration_name}")

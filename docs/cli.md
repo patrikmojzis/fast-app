@@ -72,7 +72,7 @@ Run a migration from `app/db/migrations/<name>.py`.
 fast-app migrate AddIndexToUsers
 ```
 
-The command loads the migration module, prefers classes implementing `fast_app.contracts.migration.Migration`, and falls back to legacy functions (`migrate()`, `run()`). The CLI waits for sync and async functions to finish before reporting success or failure.
+The command loads the migration module, prefers classes implementing `fast_app.contracts.migration.Migration`, and falls back to legacy functions (`migrate()`, `run()`). Both contract methods and legacy functions can run synchronously or asynchronously. The CLI waits for them to finish before reporting success or failure.
 
 The command exits with `0` on success and `1` if the migration is missing, has no valid entry point, or fails to run.
 
