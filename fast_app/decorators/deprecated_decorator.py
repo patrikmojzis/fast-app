@@ -5,23 +5,8 @@ from typing_extensions import deprecated as typing_deprecated
 
 def _deprecate_class(cls, message):
     """Helper function to deprecate a class."""
-    # Use typing_extensions.deprecated for type checking support
-    deprecated_cls = typing_deprecated(message or "This class is deprecated")(cls)
-    
-    # Also add runtime warning on instantiation
-    original_init = cls.__init__
+    return typing_deprecated(message or "This class is deprecated")(cls)
 
-    @functools.wraps(original_init)
-    def new_init(self, *args, **kwargs):
-        warnings.warn(
-            f"Instantiating deprecated class {cls.__name__}.{message}",
-            category=DeprecationWarning,
-            stacklevel=2
-        )
-        original_init(self, *args, **kwargs)
-
-    deprecated_cls.__init__ = new_init
-    return deprecated_cls
 
 def deprecated(reason=None):
     """
