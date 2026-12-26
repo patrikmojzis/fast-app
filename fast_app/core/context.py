@@ -100,11 +100,7 @@ class _ContextStore:
         name = key.name if isinstance(key, ContextKey) else key
         var_default = key.default if isinstance(key, ContextKey) else self._defaults.get(name, None)
         var = self._get_var(name, default=var_default)
-        sentinel = object()
-        val = var.get(sentinel)
-        if val is sentinel:
-            return default if default is not None else var_default
-        return val
+        return var.get(default if default is not None else var_default)
 
     @overload
     def set(self, key: ContextKey[T], value: T) -> None:
