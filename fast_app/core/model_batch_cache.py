@@ -5,7 +5,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import (
-    TYPE_CHECKING,
     Any,
     Dict,
     Generic,
@@ -19,10 +18,9 @@ from typing import (
 
 from bson import ObjectId
 
-if TYPE_CHECKING:
-    from fast_app.contracts.model import Model
+from fast_app import contracts
 
-TModel = TypeVar("TModel", bound="Model")
+TModel = TypeVar("TModel", bound="contracts.Model")
 
 _batch_cache_var: ContextVar[
     Optional[Dict[Tuple[type, str], "_KeyedBatchLoader[Any]"]]
@@ -246,7 +244,7 @@ class ModelBatchCache:
         loader.prime(key, value)
 
     @staticmethod
-    def clear(model_cls: Optional[Type[Model]] = None, key: Any = None, key_field: str = "_id") -> None:
+    def clear(model_cls: Optional[Type[contracts.Model]] = None, key: Any = None, key_field: str = "_id") -> None:
         """Clear cached entries.
 
         - ``clear()``                — clear everything
