@@ -30,6 +30,18 @@ await queue(send_welcome_email, user_id="66f2d3...")
 
 With `async_farm`, the worker imports the callable by its dotted path. Module-level functions and static methods receive the arguments you queue. For instance methods, the worker creates a new instance with no constructor arguments. Lambdas and nested functions won't work.
 
+### Inherited class methods
+
+If `DailyReport` inherits `Report.export`, the import path of `DailyReport.export` still names `Report.export`. The in-process driver calls it with `DailyReport`, while a worker imports it on `Report`. If the method uses `cls`, put the class selection inside a module-level function in your application.
+
+```python
+def export_daily(tag: str):
+    return DailyReport.export(tag)
+
+# In your async handler
+await queue(export_daily, "today")
+```
+
 ## Timeouts
 
 When using `async_farm`, you can specify soft and hard timeouts via special kwargs:
