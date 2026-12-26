@@ -65,7 +65,20 @@ class GlobalNamespace(AsyncNamespace):
         await authenticate(self, sid, environ, auth)
 ```
 
-The namespace can expose `on_join_chat` or similar handlers that accept a payload containing `chat_id`. Registered rooms will enforce authorization.
+With this decorator, clients emit `join_chat` and `leave_chat` with a payload such as `{"chat_id": "42"}`. The decorator supplies both handlers. A successful join emits `joined` and a successful leave emits `left`.
+
+## Rooms with more than one identifier
+
+For a topic within a team, `TopicRoom.extract_room_identifier` can return a tuple of strings such as `(session["team_id"], data["topic_id"])`. Register `TopicRoom` on your `/teams` namespace and send `join_topic` there. Keep your membership check in `can_join`.
+
+Pass each part as a separate argument in the same order when broadcasting.
+
+```python
+room = TopicRoom("alpha", "news", namespace="/teams")
+assert room.get_room_name() == "topic|alpha|news"
+```
+
+Return that room from `broadcast_on()`. Passing the entire tuple as one argument would produce a different room name.
 
 ## Tips
 
