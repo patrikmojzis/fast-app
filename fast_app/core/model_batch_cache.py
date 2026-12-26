@@ -90,7 +90,16 @@ class _KeyedBatchLoader(Generic[TModel]):
             self._scheduled = True
             loop.call_soon(self._schedule_dispatch, loop)
 
-        return await asyncio.shield(future)
+        try:
+            return await asyncio.shield(future)
+        except asyncio.CancelledError:
+            # The fetch outlives this reader. Other waiters still receive its exception.
+            def observe_result(done: asyncio.Future[Optional[TModel]]) -> None:
+                if not done.cancelled():
+                    done.exception()
+
+            future.add_done_callback(observe_result)
+            raise
 
     def _schedule_dispatch(self, loop: asyncio.AbstractEventLoop) -> None:
         batch = self._pending
