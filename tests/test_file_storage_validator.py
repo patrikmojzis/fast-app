@@ -27,3 +27,21 @@ def test_file_storage_validator_does_not_read_entire_oversized_file() -> None:
     assert error == "File size exceeds 1 MB."
     assert meta["size_bytes"] == 2 * 1024 * 1024
     assert stream.bytes_read <= validator._mime_probe_bytes
+
+
+def test_upload_that_can_only_rewind_keeps_its_full_size_and_content() -> None:
+    class RewindOnly(io.BytesIO):
+        def seek(self, pos: int, whence: int = 0) -> int:
+            if whence != 0:
+                raise io.UnsupportedOperation("absolute offsets only")
+            return super().seek(pos, whence)
+
+    validator = FileStorageValidator(reject_mime_mismatch=False)
+    for content in (b"hello", b"a" * 9000):
+        stream = RewindOnly(content)
+        upload = FileStorage(stream=stream, filename="message.txt")
+        valid, error, meta = validator.validate(upload)
+
+        assert valid, error
+        assert meta["size_bytes"] == len(content)
+        assert stream.read() == content
