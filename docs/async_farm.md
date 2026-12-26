@@ -93,7 +93,9 @@ await queue(
 
 The publisher captures the current context automatically. The two timeout options become message headers, so the worker calls `send_welcome_email(user_id, urgent=True)`.
 
-Jobs are pickled, optionally compressed, and durable. Consumers must stay compatible with the message schema; deploy new workers before enqueuing messages that rely on new code paths.
+The publisher pickles positional and keyword arguments separately and compresses each section larger than 8 KiB. It checks the resulting job payload, including context, against `ASYNC_FARM_MAX_PAYLOAD_BYTES` (default 262144 bytes) before publishing. An oversized payload raises `ValueError`. For large objects, pass an ID and fetch the data in the worker.
+
+Messages are durable. Deploy compatible workers before sending jobs that depend on new code.
 
 ## Operational Tips
 
@@ -117,6 +119,7 @@ WORKER_SHUTDOWN_GRACE_S=15
 HEARTBEAT_INTERVAL_S=1
 RABBITMQ_URL=amqp://guest:guest@localhost:5672/
 ASYNC_FARM_JOBS_QUEUE=async_farm.jobs
+ASYNC_FARM_MAX_PAYLOAD_BYTES=262144
 ASYNC_FARM_CONTROL_EXCHANGE=async_farm.supervisor
 ASYNC_FARM_WORKER_EXCHANGE=async_farm.worker
 TASK_HISTORY_MAX=300
