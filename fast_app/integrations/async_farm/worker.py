@@ -164,7 +164,8 @@ class AsyncFarmWorker:
             if self.supervisor_id and payload.get("supervisor_id") == self.supervisor_id:
                 self.last_supervisors_heartbeat_timestamp = payload.get("timestamp") or time.time()
         elif payload.get("type") == "tasks_snapshot_request":
-            await self.publish_tasks_snapshot(payload.get("request_id"))
+            if payload.get("supervisor_id") in (None, self.supervisor_id):
+                await self.publish_tasks_snapshot(payload.get("request_id"))
 
     # ------------------------- publishers -------------------------
     async def publish_to_supervisor(self, body: dict) -> None:

@@ -21,7 +21,7 @@ Internally, job messages carry the dotted import path of the callable (`func_pat
 | Supervisor → Worker exchange (fanout) | `async_farm.supervisor` | `ASYNC_FARM_CONTROL_EXCHANGE` |
 | Worker → Supervisor exchange (direct) | `async_farm.worker` | `ASYNC_FARM_WORKER_EXCHANGE` |
 
-Workers declare exclusive control queues bound to the fanout exchange so they can receive shutdown or snapshot requests. Supervisors consume a dedicated queue for heartbeat and task events.
+Workers declare exclusive control queues bound to the fanout exchange so they can receive shutdown or snapshot requests. Supervisors consume a dedicated queue for heartbeat and task events. A snapshot request names its supervisor so only its workers respond. Workers still answer older requests without a supervisor ID.
 
 If `ASYNC_FARM_SIGNING_KEY` is set, published job bodies are wrapped in an HMAC-signed envelope and workers verify that signature before unpickling. If it is unset, async farm uses raw pickled payloads instead.
 
