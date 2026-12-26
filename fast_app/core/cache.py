@@ -1,12 +1,14 @@
 import inspect
 import os
 import pickle
-from typing import Any, Awaitable, Callable, Optional, Union
+from typing import Any, Awaitable, Callable, Optional, TypeVar, overload
 
 import redis.asyncio as redis
 
 from fast_app.utils.signed_payloads import SignedPayloadError, dumps_signed_bytes, loads_signed_bytes
 
+
+T = TypeVar("T")
 
 r = redis.Redis.from_url(os.getenv("REDIS_CACHE_URL", "redis://localhost:6379/15"))
 
@@ -72,8 +74,22 @@ class Cache:
         """
         return await r.exists(key) > 0
 
+    @overload
     @classmethod
-    async def remember(cls, key: str, callback: Union[Callable[[], Any], Callable[[], Awaitable[Any]]], expire_in_m: Optional[int] = None):
+    async def remember(
+        cls, key: str, callback: Callable[[], Awaitable[T]], expire_in_m: Optional[int] = None,
+    ) -> T: ...
+
+    @overload
+    @classmethod
+    async def remember(
+        cls, key: str, callback: Callable[[], T], expire_in_m: Optional[int] = None,
+    ) -> T: ...
+
+    @classmethod
+    async def remember(
+        cls, key: str, callback: Callable[[], Any], expire_in_m: Optional[int] = None,
+    ) -> Any:
         """
         Get an item from the cache, or store the default value.
         :param key: The cache key.
