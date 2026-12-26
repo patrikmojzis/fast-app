@@ -4,6 +4,7 @@ from multiprocessing import Process
 from typing import Optional
 import json
 import logging
+import math
 from aio_pika import IncomingMessage
 from aio_pika.abc import AbstractChannel, AbstractConnection
 from dataclasses import dataclass
@@ -49,4 +50,18 @@ def decode_message(body: bytes) -> Optional[dict]:
     if not isinstance(payload, dict):
         logging.warning("[decode_message] Invalid message body")
         return None
+    if payload.get("type") == "heartbeat":
+        for key in ("timestamp", "start_timestamp"):
+            value = payload.get(key)
+            if value is None:
+                continue
+            try:
+                timestamp = float(value)
+            except (TypeError, ValueError, OverflowError):
+                payload.pop(key)
+                continue
+            if isinstance(value, bool) or not math.isfinite(timestamp):
+                payload.pop(key)
+            else:
+                payload[key] = timestamp
     return payload
