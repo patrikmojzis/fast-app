@@ -74,41 +74,24 @@ class LogErrorsChecker:
             if not line:
                 continue
                 
-            # Check if this is a log entry start (has timestamp)
-            if ' - ' in line and any(level in line for level in [' - ERROR - ', ' - CRITICAL - ']):
-                # Save previous error if exists and it's recent
-                if current_error and self.is_recent_entry(current_error['timestamp']):
+            parts = line.split(" - ", 3)
+            if len(parts) == 4 and parts[2] in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+                if current_error and self.is_recent_entry(current_error["timestamp"]):
                     errors.append(current_error)
-                
-                # Start new error
-                parts = line.split(' - ', 3)
-                if len(parts) >= 4:
-                    timestamp, logger_name, level, message = parts
-                    current_error = {
-                        'timestamp': timestamp,
-                        'logger': logger_name,
-                        'level': level,
-                        'message': message,
-                        'traceback': []
-                    }
-                else:
-                    current_error = None
-            elif current_error and line.startswith('Traceback'):
-                # Start of traceback
-                current_error['traceback'].append(line)
-            elif current_error and (line.startswith('  ') or line.startswith('    ') or 
-                                   'File "' in line or 'Error:' in line or 'Exception:' in line):
-                # Continuation of traceback
-                current_error['traceback'].append(line)
-            elif current_error and line and not any(level in line for level in [' - INFO - ', ' - DEBUG - ', ' - WARNING - ']):
-                # Possible continuation of error message
-                current_error['traceback'].append(line)
-            elif ' - ' in line and any(level in line for level in [' - INFO - ', ' - DEBUG - ', ' - WARNING - ']):
-                # New log entry that's not an error - save current error if recent
-                if current_error and self.is_recent_entry(current_error['timestamp']):
-                    errors.append(current_error)
+
+                timestamp, logger_name, level, message = parts
                 current_error = None
-        
+                if level in {"ERROR", "CRITICAL"}:
+                    current_error = {
+                        "timestamp": timestamp,
+                        "logger": logger_name,
+                        "level": level,
+                        "message": message,
+                        "traceback": [],
+                    }
+            elif current_error:
+                current_error["traceback"].append(line)
+
         # Don't forget the last error
         if current_error and self.is_recent_entry(current_error['timestamp']):
             errors.append(current_error)
