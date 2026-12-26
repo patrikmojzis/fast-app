@@ -1,4 +1,4 @@
-from typing import Optional, Any, Union, TypedDict
+from typing import Optional, Any, Union, TypedDict, NotRequired
 
 from fast_app.contracts.resource import Resource
 from fast_app.contracts.room import Room
@@ -18,7 +18,8 @@ async def transform_broadcast_data(data: Any) -> dict:
 
 class BroadcastOn(TypedDict):
     room: str
-    namespace: Optional[str] = None
+    namespace: NotRequired[Optional[str]]
+
 
 async def get_broadcast_ons(room: Union[str, 'Room', list[Union[str, 'Room']]]) -> list[BroadcastOn]:
     items = room if isinstance(room, list) else [room]
