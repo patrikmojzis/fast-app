@@ -46,7 +46,7 @@ class ExecCommand(CommandBase):
             self._fail(str(exc))
             return
         target = commands.get(exec_command)
-        if not target:
+        if target is None:
             print(f"❌ Unknown app command: {args.exec_command}")
             _suggest_similar(args.exec_command, list(commands.keys()))
             print("Use 'fast-app exec --list' to see available app commands.")
