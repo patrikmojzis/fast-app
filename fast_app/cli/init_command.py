@@ -26,8 +26,8 @@ class InitCommand(CommandBase):
         destination = Path.cwd()
         source = TEMPLATES_PATH / "project_structure"
         
-        if not source.exists():
-            print(f"❌ Template not found: {source}")
+        if not source.is_dir():
+            self._fail(f"Template not found: {source}")
             return
         
         copy_tree(source, destination, skip_bytecode=True)

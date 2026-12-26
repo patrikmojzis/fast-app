@@ -70,14 +70,13 @@ class MakeCommand(CommandBase):
 
         if file_type not in self.TYPE_PATHS:
             available_types = list(self.TYPE_PATHS.keys()) + list(self.TYPE_ALIASES.keys())
-            print(f"❌ Unknown type: {args.type}")
-            print(f"Available: {', '.join(available_types)}")
+            self._fail(f"Unknown type: {args.type}\nAvailable: {', '.join(available_types)}")
             return
         
         template_type = self.TEMPLATE_TYPES.get(file_type, file_type)
         template_path = TEMPLATES_PATH / "make" / f"{template_type}.py"
         if not template_path.exists():
-            print(f"❌ Template not found: {template_path}")
+            self._fail(f"Template not found: {template_path}")
             return
         
         # Determine provided name style; default to snake_case if uncertain
@@ -93,7 +92,7 @@ class MakeCommand(CommandBase):
         try:
             dest_dir = resolve_cli_path(args.path, self.TYPE_PATHS[file_type])
         except ValueError as exc:
-            print(f"❌ {exc}")
+            self._fail(str(exc))
             return
         dest_file = dest_dir / f"{file_name}.py"
         
@@ -102,7 +101,7 @@ class MakeCommand(CommandBase):
             with dest_file.open("x", encoding="utf-8") as file:
                 file.write(content)
         except FileExistsError:
-            print(f"❌ File exists: {dest_file}")
+            self._fail(f"File exists: {dest_file}")
             return
         
         print(f"✅ Created {file_type}: {dest_file}")

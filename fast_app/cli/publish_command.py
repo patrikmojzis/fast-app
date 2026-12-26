@@ -38,7 +38,7 @@ class PublishCommand(CommandBase):
             self._show_available_packages(args.package)
             return
         
-        if not package_path.exists():
+        if not package_path.is_dir():
             self._show_available_packages(args.package)
             return
         
@@ -60,12 +60,10 @@ class PublishCommand(CommandBase):
     
     def _show_available_packages(self, requested: str) -> None:
         """Show available packages when requested package not found."""
-        print(f"❌ Package '{requested}' not found")
-        
+        message = f"Package '{requested}' not found"
         publish_dir = TEMPLATES_PATH / "publish"
-        if not publish_dir.exists():
-            return
-        
-        available = [d.name for d in publish_dir.iterdir() if d.is_dir()]
-        if available:
-            print(f"Available: {', '.join(available)}")
+        if publish_dir.is_dir():
+            available = [d.name for d in publish_dir.iterdir() if d.is_dir()]
+            if available:
+                message += f"\nAvailable: {', '.join(available)}"
+        self._fail(message)
