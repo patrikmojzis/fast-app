@@ -6,6 +6,7 @@ import json
 import math
 import os
 import sys
+from contextlib import nullcontext, redirect_stdout
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import OperationFailure
@@ -199,7 +200,8 @@ class MongoCommand(CommandBase):
         )
 
     def execute(self, args: argparse.Namespace) -> None:
-        configure_env_from_app_config()
+        with redirect_stdout(sys.stderr) if getattr(args, "json", False) else nullcontext():
+            configure_env_from_app_config()
         client: AsyncIOMotorClient | None = None
         try:
             self._validate_args(args)
