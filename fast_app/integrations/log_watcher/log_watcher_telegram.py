@@ -55,18 +55,22 @@ async def send_log_errors_via_telegram(*log_file_paths: str | Path) -> None:
     message += f"*Environment:* {_escape_markdown(env.upper())}\n"
     message += f"*Found {len(errors)} error\\(s\\) in the last {check_minutes} minutes*\n\n"
 
+    if len(message) > 3500:
+        message = f"🚨 *ERROR Alert*\n*Found {len(errors)} errors*\n\n"
+
     for i, error in enumerate(errors):
-        if len(message) > 3500:
-            remaining = len(errors) - i
-            message += f"\\.\\.\\. and {remaining} more error\\(s\\) \\(" \
-                       f"truncated to fit Telegram limits\\)"
-            break
-
         formatted_error = _format_error_for_telegram(error)
-        message += formatted_error
-
         if i < len(errors) - 1:
-            message += "\n" + "\\-" * 20 + "\n\n"
+            formatted_error += "\n" + "\\-" * 20 + "\n\n"
+
+        # Reserve space for the summary without cutting a Markdown entity.
+        if len(message) + len(formatted_error) > 4000:
+            if i == 0:
+                message += _escape_markdown(error["message"][:200]) + "\n"
+            remaining = len(errors) - i
+            message += f"… {remaining} error reports truncated to fit Telegram limits"
+            break
+        message += formatted_error
 
     await send_via_telegram(message, bot_token, chat_id)
 
