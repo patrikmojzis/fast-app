@@ -99,6 +99,7 @@ The contract exposes familiar helpers:
 - `User.find_or_fail(query)` / `find_by_id_or_fail(id)` → raise `ModelNotFoundException` on absence
 - `User.search(query)` → text search across fields and configured relations
 - `User.scope()` → fluent query builder
+- `await User.scope().sort("name", 1).find()` → sort by name ascending. For multiple fields, use `.sort(("active", -1), ("name", 1))` or pass a list of pairs.
 
 Example:
 

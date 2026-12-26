@@ -1,4 +1,5 @@
 from typing import Any, assert_type
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -84,3 +85,29 @@ async def test_async_scope_does_not_change_other_queries_using_the_same_filter()
     assert await active.count() == 1
     assert active.query == {"name": "Pencil", "active": True}
     assert original.query == filters == {"name": "Pencil"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (("name", -1), (("name", -1),)),
+        (([("active", -1), ("name", 1)],), (("active", -1), ("name", 1))),
+        ((("active", -1), ("name", 1)), (("active", -1), ("name", 1))),
+        (("name", "active"), ("name", "active")),
+    ],
+)
+async def test_scope_sort_preserves_field_direction_pairs(
+    monkeypatch: pytest.MonkeyPatch, args: tuple[Any, ...], expected: tuple[Any, ...]
+) -> None:
+    find = AsyncMock(return_value=[])
+    find_one = AsyncMock(return_value=None)
+    monkeypatch.setattr(Item, "exec_find", find)
+    monkeypatch.setattr(Item, "exec_find_one", find_one)
+
+    scope = Item.scope().sort(*args)
+    await scope.find()
+    await scope.find_one()
+
+    find.assert_awaited_once_with({}, sort=expected)
+    find_one.assert_awaited_once_with({}, sort=expected)
