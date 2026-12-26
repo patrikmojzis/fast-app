@@ -18,9 +18,10 @@ FastApp scaffolds a complete project structure with one command:
 
 ```bash
 fast-app init
+cp .env.example .env
 ```
 
-This creates:
+Edit `.env` for your local setup. The generated project includes these files and directories.
 
 ```
 app/
@@ -30,7 +31,6 @@ app/
     controllers/          # Request handlers
     resources/            # Response transformers
     schemas/              # Request validators
-    rules/                # Custom validation rules
     middlewares/          # Custom middleware
     routes/
       api.py             # Route definitions
@@ -82,31 +82,17 @@ Even without this file, `import fast_app.boot` handles logging and environment s
 
 ## Create your first route
 
-Open `app/http_files/routes/api.py` and define routes:
+Append the following to `app/http_files/routes/api.py`, below the existing `routes` list. The module already imports `Route`.
 
 ```python
-from fast_app import Route
-
 async def ping():
     return {"message": "pong"}
 
-routes = [
-    Route.get("/ping", ping),
-]
+
+routes.append(Route.get("/ping", ping))
 ```
 
-Register routes in `app/modules/asgi/app.py`:
-
-```python
-import fast_app.boot  # Always first
-
-from quart import Quart
-from fast_app.utils.routing_utils import register_routes
-from app.http_files.routes.api import routes
-
-app = Quart(__name__)
-register_routes(app, routes)
-```
+The generated ASGI entry point uses `create_quart_app()`, which registers this list. Keep the existing app and its configuration. For a project with its own Quart entry point, see [registering routes](routes.md#registering-routes-with-quart).
 
 ## Run the development server
 
