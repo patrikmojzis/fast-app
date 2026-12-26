@@ -3,13 +3,12 @@ from __future__ import annotations
 import importlib
 import re
 import sys
-from typing import Callable, Iterable, Optional, TYPE_CHECKING
+from typing import Callable, Iterable, Optional
 
-if TYPE_CHECKING:
-    from fast_app.contracts.model import Model as ModelBase
+from fast_app import contracts
 
 
-def get_model_base() -> type["ModelBase"]:
+def get_model_base() -> type[contracts.Model]:
     from fast_app.contracts.model import Model  # local import to avoid cycles
     return Model
 
@@ -22,7 +21,7 @@ def resolve_handler_annotation(handler: Callable[..., object], annotation: objec
     return annotation
 
 
-def resolve_model_annotation(annotation: object) -> Optional[type["ModelBase"]]:
+def resolve_model_annotation(annotation: object) -> Optional[type[contracts.Model]]:
     try:
         model_base = get_model_base()
         if isinstance(annotation, type) and issubclass(annotation, model_base):
@@ -64,11 +63,11 @@ def model_name_from_field(field: str) -> Optional[str]:
 
 
 def resolve_model_reference(
-    reference: type["ModelBase"] | str,
+    reference: type[contracts.Model] | str,
     *,
     base: Optional[type] = None,
     module_hint: Optional[str] = None,
-) -> type["ModelBase"]:
+) -> type[contracts.Model]:
     model_base = base or get_model_base()
     if isinstance(reference, type) and issubclass(reference, model_base):
         return reference
@@ -82,7 +81,7 @@ def resolve_model_from_field(
     *,
     base: Optional[type] = None,
     module_hint: Optional[str] = None,
-) -> type["ModelBase"]:
+) -> type[contracts.Model]:
     name = model_name_from_field(field)
     if not name:
         raise ValueError(f"Unable to infer model name from field '{field}'")
@@ -94,7 +93,7 @@ def resolve_model_from_name(
     *,
     base: Optional[type] = None,
     module_hint: Optional[str] = None,
-) -> type["ModelBase"]:
+) -> type[contracts.Model]:
     model_base = base or get_model_base()
     normalized = normalize_model_name(name)
 
