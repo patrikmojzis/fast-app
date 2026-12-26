@@ -5,7 +5,6 @@ Supports both legacy functions and new contract-based migrations.
 
 import argparse
 import asyncio
-import importlib.util
 import inspect
 from pathlib import Path
 from types import ModuleType
@@ -76,14 +75,6 @@ class MigrateCommand(CommandBase):
             "No migration entry found. Provide a Migration class with async migrate(), "
             "a single local Migration subclass, or legacy `migrate()`/`run()`."
         )
-
-    def _load_module(self, path: Path) -> Optional[ModuleType]:
-        spec = importlib.util.spec_from_file_location(path.stem, path)
-        if spec is None or spec.loader is None:
-            return None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
 
     def _resolve_runner(
         self, module: ModuleType, migration_name: str
