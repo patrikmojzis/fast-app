@@ -25,3 +25,20 @@ def test_reset_preserves_the_event_provider_mapping() -> None:
 
     assert app.get_all_events() == {}
     assert events == {Event: [EventListener]}
+
+
+def test_serialise_calls_a_false_valued_handler() -> None:
+    class Formatter:
+        def __len__(self) -> int:
+            return 0
+
+        def __call__(self, value: Decimal) -> str:
+            return f"{value:.2f}"
+
+    app = Application()
+    previous = app.get_serialisers()
+    try:
+        app.configure_serialisers({Decimal: Formatter()})
+        assert serialise({"price": Decimal("1.5")}) == {"price": "1.50"}
+    finally:
+        app.configure_serialisers(previous)
