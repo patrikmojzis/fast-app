@@ -1,9 +1,9 @@
 import os
 
 import pytest_asyncio
-from app.modules.asgi.quart import create_quart_app
 
 import fast_app.boot  # noqa: F401
+from app.modules.asgi.quart import create_quart_app
 
 
 @pytest_asyncio.fixture(scope="function")
