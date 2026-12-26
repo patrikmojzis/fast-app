@@ -59,9 +59,6 @@ def _install_print_hook() -> None:
     _PRINT_HOOK_INSTALLED = True
 
 
-_LOG_HANDLER_INSTALLED: bool = False
-
-
 class _TaskCaptureLogHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:  # type: ignore[override]
         capture = _CURRENT_TASK_CAPTURE.get()
@@ -88,15 +85,9 @@ class _TaskCaptureLogHandler(logging.Handler):
 
 
 def _install_log_handler() -> None:
-    global _LOG_HANDLER_INSTALLED
-    if _LOG_HANDLER_INSTALLED:
-        return
-    handler = _TaskCaptureLogHandler()
-    handler.setLevel(logging.NOTSET)
-    # Keep formatting lightweight; rely on logger formatting if set
     root = logging.getLogger()
-    root.addHandler(handler)
-    _LOG_HANDLER_INSTALLED = True
+    if not any(isinstance(handler, _TaskCaptureLogHandler) for handler in root.handlers):
+        root.addHandler(_TaskCaptureLogHandler())
 
 class Task:
     def __init__(self, 
