@@ -65,7 +65,7 @@ Set `ASYNC_FARM_SIGNING_KEY` if you want HMAC verification on RabbitMQ job paylo
 
 ## Context propagation
 
-When using `async_farm`, the current request context (from `fast_app.core.context.context`) is serialized and restored inside the worker. This means queued jobs have access to the same user, locale, or other context variables that were active when the job was enqueued.
+`async_farm` takes a snapshot of `fast_app.core.context.context` when you enqueue a job. Workers receive picklable values, including registered defaults. Values that cannot be pickled are skipped. Pass IDs or other serializable data as arguments and open connections inside the worker.
 
 ```python
 from fast_app.core.context import context

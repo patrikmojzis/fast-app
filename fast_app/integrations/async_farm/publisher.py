@@ -109,9 +109,8 @@ async def _publish_pickled(payload: dict[str, Any], ttl_ms: int, headers: dict[s
 async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
     """Serialize and publish callable execution request.
 
-    - Tries dotted-path import first for safety and small payloads.
-    - Falls back to pickling the function if not importable.
-    - Preserves context via contextvars.Context and application boot args.
+    - Sends the callable's dotted import path and pickled arguments.
+    - Includes picklable FastApp context values and registered defaults.
     - Applies per-message TTL via env ASYNC_FARM_TASK_TTL_S.
     """
     ttl_s = int(os.getenv("ASYNC_FARM_TASK_TTL_S", "600"))
@@ -143,9 +142,6 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
         kwargs_pickled = zlib.compress(kwargs_pickled)
         kwargs_compressed = True
 
-    # Capture context snapshot (picklable only) and app boot args for worker
-    # app = Application()
-    # boot_args = app.get_boot_args() if app.is_booted() else {}
     ctx_snapshot = context.snapshot(picklable_only=True, include_defaults=True)
 
     payload: dict[str, Any] = {
@@ -155,9 +151,7 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
         "kwargs_pickled": kwargs_pickled,
         "args_compressed": args_compressed,
         "kwargs_compressed": kwargs_compressed,
-        # Context + boot data
         "ctx_snapshot": ctx_snapshot,
-        # "boot_args": boot_args,
     }
 
     est_size = len(pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL))
