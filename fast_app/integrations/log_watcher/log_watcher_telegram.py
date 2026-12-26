@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -46,7 +47,9 @@ async def send_log_errors_via_telegram(*log_file_paths: str | Path) -> None:
     check_minutes = DEFAULT_LOG_ERRORS_CHECK_MINUTES
 
     paths = [Path(p) for p in log_file_paths] if log_file_paths else None
-    errors = gather_error_entries(check_minutes=check_minutes, log_file_paths=paths)
+    errors = await asyncio.to_thread(
+        gather_error_entries, check_minutes=check_minutes, log_file_paths=paths
+    )
     if not errors:
         return
 

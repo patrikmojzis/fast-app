@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 from typing import List, Optional, Union
@@ -65,7 +66,9 @@ async def send_log_errors_via_slack(*log_file_paths: Union[str, Path]) -> None:
 
     # Gather errors from one or multiple logs
     paths = [Path(p) for p in log_file_paths] if log_file_paths else None
-    errors: List[LogErrorEntry] = gather_error_entries(check_minutes=check_minutes, log_file_paths=paths)
+    errors: List[LogErrorEntry] = await asyncio.to_thread(
+        gather_error_entries, check_minutes=check_minutes, log_file_paths=paths
+    )
     if not errors:
         return
 
