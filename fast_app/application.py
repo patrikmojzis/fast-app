@@ -1,3 +1,4 @@
+from copy import copy
 import logging
 from typing import Any, Callable, Dict, List, Mapping, Optional, Type, TYPE_CHECKING
 
@@ -57,8 +58,8 @@ class Application:
         return self._are_events_configured
     
     def get_all_events(self) -> Dict[Type['Event'], List[Type['EventListener']]]:
-        """Get the complete event registry."""
-        return self._event_registry.copy()
+        """Return a snapshot of the event registry and its listener lists."""
+        return {event: copy(listeners) for event, listeners in self._event_registry.items()}
     
     def configure_serialisers(self, serialisers: Mapping[type[Any], Callable[[Any], Any]]) -> None:
         """Configure custom serialisers provided by the user."""
