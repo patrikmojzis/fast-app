@@ -1,14 +1,23 @@
 from __future__ import annotations
 
-from collections import namedtuple
 from functools import wraps
 from inspect import unwrap
 from threading import Lock
-from typing import Callable, Generic, TypeVar
+from typing import Any, Callable, Generic, NamedTuple, Protocol, TypeVar, cast
 from weakref import WeakKeyDictionary
 
 T = TypeVar("T")
-_CacheInfo = namedtuple("CacheInfo", "hits misses maxsize currsize")
+T_co = TypeVar("T_co", covariant=True)
+
+
+class CacheInfo(NamedTuple):
+    hits: int
+    misses: int
+    maxsize: None
+    currsize: int
+
+
+_CacheInfo = CacheInfo
 _CACHE_MISS = object()
 
 
@@ -62,21 +71,29 @@ class WeakCallableResultCache(Generic[T]):
             return _CacheInfo(self._hits, self._misses, None, len(self._cache))
 
 
-def weak_callable_cache(*, unwrap_callables: bool = True):
+class _CachedLoader(Protocol[T_co]):
+    def __call__(self, target: Callable[..., Any]) -> T_co: ...
+    def cache_clear(self) -> None: ...
+    def cache_info(self) -> CacheInfo: ...
+
+
+def weak_callable_cache(
+    *, unwrap_callables: bool = True,
+) -> Callable[[Callable[[Callable[..., Any]], T]], _CachedLoader[T]]:
     """Decorator that attaches weak callable-based caching to metadata loaders."""
 
     def decorator(
-        loader: Callable[[Callable[..., object]], T],
-    ) -> Callable[[Callable[..., object]], T]:
+        loader: Callable[[Callable[..., Any]], T],
+    ) -> _CachedLoader[T]:
         cache = WeakCallableResultCache(loader, unwrap_callables=unwrap_callables)
 
         @wraps(loader)
         def cached(target: Callable[..., object]) -> T:
             return cache.resolve(target)
 
-        cached.cache_clear = cache.cache_clear  # type: ignore[attr-defined]
-        cached.cache_info = cache.cache_info  # type: ignore[attr-defined]
-        return cached
+        setattr(cached, "cache_clear", cache.cache_clear)
+        setattr(cached, "cache_info", cache.cache_info)
+        return cast(_CachedLoader[T], cached)
 
     return decorator
 
