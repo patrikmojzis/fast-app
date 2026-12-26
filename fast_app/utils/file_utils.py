@@ -426,6 +426,9 @@ def copy_with_substitution(src: Path, dst: Path, substitutions: dict[str, str]) 
     text_extensions = {'.py', '.js', '.yml', '.yaml', '.example', '.md', '.txt', '.json'}
     
     if src.suffix in text_extensions:
+        if not substitutions:
+            shutil.copyfile(src, dst)
+            return
         content = src.read_text(encoding='utf-8')
         for old, new in substitutions.items():
             content = content.replace(old, new)
