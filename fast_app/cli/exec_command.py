@@ -85,8 +85,9 @@ def _discover_app_commands(path_override: str | None) -> dict[str, Command]:
 
     _ensure_project_path_on_syspath(Path.cwd())
 
-    _load_provider_commands(module_prefix, results)
-    imported_modules = _load_package_modules(module_prefix, results)
+    if module_prefix or (app_cli_path / "provider.py").is_file():
+        _load_provider_commands(module_prefix, results)
+    imported_modules = _load_package_modules(module_prefix, results) if module_prefix else set()
     _load_fallback_modules(app_cli_path, module_prefix, imported_modules, results)
 
     return results
@@ -94,7 +95,7 @@ def _discover_app_commands(path_override: str | None) -> dict[str, Command]:
 
 def _load_provider_commands(module_prefix: str, results: dict[str, Command]) -> None:
     try:
-        provider = importlib.import_module(f"{module_prefix}.provider")
+        provider = importlib.import_module(f"{module_prefix}.provider" if module_prefix else "provider")
         get_commands = getattr(provider, "get_commands", None)
         if callable(get_commands):
             for cmd in get_commands():
@@ -136,6 +137,13 @@ def _load_fallback_modules(app_cli_path: Path, module_prefix: str, imported_modu
     for module_path in sorted(app_cli_path.glob("*.py")):
         module_name = module_path.stem
         if module_name.startswith("__") or module_name == "provider" or module_name in imported_modules:
+            continue
+
+        if not module_prefix:
+            try:
+                _collect_module_commands(importlib.import_module(module_name), results)
+            except Exception as exc:
+                print(f"⚠️  Skipping {module_path.name}: {exc}")
             continue
 
         spec = importlib.util.spec_from_file_location(f"{module_prefix}.{module_name}", module_path)
