@@ -5,7 +5,7 @@ from copy import deepcopy
 from datetime import datetime
 from types import UnionType
 from typing import Annotated, Optional, TypeVar, ClassVar, Any, get_type_hints, get_origin, get_args, Self, Dict, Union
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClientSession
@@ -41,6 +41,12 @@ TransactionalFields = Callable[
 ]
 
 
+class _SearchRelation(TypedDict):
+    field: str
+    model: str
+    search_fields: NotRequired[list[str]]
+
+
 class Model:
     protected: ClassVar[frozenset[str]] = frozenset({"_id", "created_at", "updated_at"})
 
@@ -52,7 +58,7 @@ class Model:
     _cached_text_searchable_fields: ClassVar[Optional[list[str]]] = None
     factory: ClassVar[Optional[Factory[T]]] = None
 
-    search_relations: ClassVar[Optional[list[Dict[str, str]]]] = None  # Example: [{"field": "user_id", "model": "User", "search_fields": ["name"]}]
+    search_relations: ClassVar[list[_SearchRelation] | None] = None
     search_fields: ClassVar[Optional[list[str]]] = None
     indexes: ClassVar[list[Index]] = []
     compare_normalizers: ClassVar[Dict[str, Any]] = {}
