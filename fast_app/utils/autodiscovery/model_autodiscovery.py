@@ -80,13 +80,14 @@ def autodiscover_models() -> None:
                                 setattr(model_cls, "_autodiscovered_observer", target_cls)
                             logging.debug(f"✅ Auto-registered {target_class_name} for {class_name}")
                             
-                    except ImportError:
-                        # Silently ignore missing files - this is expected
-                        pass
+                    except ImportError as exc:
+                        if isinstance(exc, ModuleNotFoundError) and exc.name:
+                            if target_module_path == exc.name or target_module_path.startswith(exc.name + "."):
+                                continue
+                        logging.warning("Could not import %s: %s", target_module_path, exc)
                     
-        except ImportError:
-            # Silently ignore missing files - this is expected
-            pass
+        except ImportError as exc:
+            logging.warning("Could not import %s: %s", module_path, exc)
     
     if discovered_count > 0:
         logging.debug(f"🎉 Autodiscovery completed! Found {discovered_count} model(s)")
