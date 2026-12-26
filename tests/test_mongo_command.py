@@ -91,17 +91,32 @@ def test_mongo_profile_requires_danger_flag(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     command = MongoCommand()
-    client = _DummyClient()
-
     monkeypatch.setattr(mongo_command, "configure_env_from_app_config", lambda: None)
-    monkeypatch.setattr(command, "_build_client", lambda: client)
-    monkeypatch.setattr(command, "_default_database_name", lambda: "fastapp")
+    monkeypatch.setattr(command, "_build_client", lambda: pytest.fail("Unexpected client"))
 
     with pytest.raises(SystemExit) as exc:
         command.execute(_profile_args(dangerously_enable_profiler=False))
 
     assert exc.value.code == 2
     assert "--dangerously-enable-profiler" in capsys.readouterr().out
+
+
+def test_mongo_profile_closes_client_after_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    command = MongoCommand()
+    client = _DummyClient()
+
+    async def fail_profile(*args: object) -> None:
+        raise RuntimeError("profiling failed")
+
+    monkeypatch.setattr(mongo_command, "configure_env_from_app_config", lambda: None)
+    monkeypatch.setattr(command, "_build_client", lambda: client)
+    monkeypatch.setattr(command, "_default_database_name", lambda: "fastapp")
+    monkeypatch.setattr(command, "_profile", fail_profile)
+
+    with pytest.raises(SystemExit) as exc:
+        command.execute(_profile_args())
+
+    assert exc.value.code == 1
     assert client.closed is True
 
 
