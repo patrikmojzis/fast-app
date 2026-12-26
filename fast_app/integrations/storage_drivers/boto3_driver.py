@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Generator
 from contextlib import closing
 from datetime import datetime
 from typing import Any, Dict, IO, List, Optional, Union
@@ -55,7 +56,7 @@ class Boto3Driver(StorageDriver):
             raise FileNotFoundError(f"File not found: {path}") from e
 
     # Streaming helper (yields chunks) for proxy downloads
-    def stream(self, path: str, chunk_size: int = 8 * 1024):
+    def stream(self, path: str, chunk_size: int = 8 * 1024) -> Generator[bytes, None, None]:
         resp = self._client.get_object(Bucket=self.bucket, Key=self._key(path))
         with closing(resp["Body"]) as body:
             while data := body.read(chunk_size):
@@ -199,12 +200,12 @@ class Boto3Driver(StorageDriver):
         mimetype: Optional[str] = None,
         extra_headers: Optional[Dict[str, str]] = None,
         max_age: Optional[int] = None,
-    ):
+    ) -> Response:
         safe_name = sanitize_filename(filename or path.split("/")[-1])
         content_type = mimetype or get_mime_type(safe_name) or "application/octet-stream"
         disposition = "inline" if inline else "attachment"
 
-        def generate():
+        def generate() -> Generator[bytes, None, None]:
             for chunk in self.stream(path):
                 yield chunk
 
