@@ -26,6 +26,9 @@ from fast_app.utils.signed_payloads import SignedPayloadError, loads_signed_byte
 import zlib
 
 
+_finalizers: set[asyncio.Task[None]] = set()
+
+
 # ---------------------- scoped capture plumbing ----------------------
 # Context set during task execution; copied into threads by asyncio.to_thread
 _CURRENT_TASK_ID: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("fast_app_current_task_id", default=None)
@@ -363,8 +366,13 @@ class Task:
         self.started_at = time.time()
         self.status = "running"
         self._start_timeouts()
-        # add_done_callback expects a sync callable; wrap to schedule the async handler
-        self.asyncio_task.add_done_callback(lambda t: asyncio.create_task(self._on_asyncio_task_done(t)))
+
+        def finalize(completed: asyncio.Task[Any]) -> None:
+            task = asyncio.create_task(self._on_asyncio_task_done(completed))
+            _finalizers.add(task)
+            task.add_done_callback(_finalizers.discard)
+
+        self.asyncio_task.add_done_callback(finalize)
 
     async def cancel(self) -> None:
         if self.asyncio_task and not self.asyncio_task.done():
