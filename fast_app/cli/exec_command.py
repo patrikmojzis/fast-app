@@ -93,16 +93,18 @@ def _discover_app_commands(path_override: str | None) -> dict[str, Command]:
 
 
 def _load_provider_commands(module_prefix: str, results: dict[str, Command]) -> None:
+    provider_name = f"{module_prefix}.provider"
     try:
-        provider = importlib.import_module(f"{module_prefix}.provider")
+        provider = importlib.import_module(provider_name)
         get_commands = getattr(provider, "get_commands", None)
         if callable(get_commands):
             for cmd in get_commands():
                 _register_command(cmd, results)
-    except ModuleNotFoundError:
-        return
     except Exception as exc:
-        print(f"⚠️  Failed loading app.cli.provider: {exc}")
+        if isinstance(exc, ModuleNotFoundError) and exc.name:
+            if provider_name == exc.name or provider_name.startswith(exc.name + "."):
+                return
+        print(f"⚠️  Failed loading {provider_name}: {exc}")
 
 
 def _load_package_modules(module_prefix: str, results: dict[str, Command]) -> set[str]:
