@@ -27,9 +27,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Database",
-    "Framework :: FastAPI",
 ]
-keywords = ["framework", "laravel", "python", "development", "rapid", "mongodb", "decorators", "fastapi"]
+keywords = ["framework", "laravel", "python", "development", "rapid", "mongodb", "decorators", "quart"]
 requires-python = ">=3.12"
 dependencies = [
     "motor>=3.7.0",
@@ -38,7 +37,6 @@ dependencies = [
     "quart>=0.20.0",
     "markdown>=3.8.2",
     "aiohttp>=3.12.0",
-    "quart>=0.20.0",
     "quart-cors>=0.8.0",
     "exponent_server_sdk>=2.1.0",
     "python-dotenv>=1.1.1",
