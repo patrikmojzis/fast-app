@@ -72,22 +72,22 @@ class QueryBuilder(Generic[TModel]):
     
     # This allows extending with custom scopes
     def __getattr__(self, name: str) -> Callable[..., "QueryBuilder[TModel]"]:
-        if hasattr(self.model_class, f"scope_{name}"):
+        try:
             scope_method = getattr(self.model_class, f"scope_{name}")
-            
-            def scope_wrapper(*args: Any, **kwargs: Any) -> "QueryBuilder[TModel]":
-                # Run the scope method
-                result = scope_method(self.query, *args, **kwargs)
-                
-                # If it's a coroutine, add to pending list
-                if hasattr(result, "__await__"):
-                    self._pending_coroutines.append(result)
-                else:
-                    # Handle synchronous scope directly
-                    self.query = result
-                
-                return self
-                
-            return scope_wrapper
-            
-        raise AttributeError(f"No scope named '{name}' on {self.model_class.__name__}")
+        except AttributeError:
+            raise AttributeError(f"No scope named '{name}' on {self.model_class.__name__}") from None
+
+        def scope_wrapper(*args: Any, **kwargs: Any) -> "QueryBuilder[TModel]":
+            # Run the scope method
+            result = scope_method(self.query, *args, **kwargs)
+
+            # If it's a coroutine, add to pending list
+            if hasattr(result, "__await__"):
+                self._pending_coroutines.append(result)
+            else:
+                # Handle synchronous scope directly
+                self.query = result
+
+            return self
+
+        return scope_wrapper
