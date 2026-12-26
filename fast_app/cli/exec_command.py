@@ -123,9 +123,10 @@ def _load_package_modules(module_prefix: str, results: dict[str, Command]) -> se
     for _, module_name, _ in pkgutil.iter_modules(module_path):
         if module_name.startswith("__") or module_name == "provider":
             continue
+        # A failed import may already have run module-level code.
+        imported.add(module_name)
         try:
             mod = importlib.import_module(f"{module_prefix}.{module_name}")
-            imported.add(module_name)
             _collect_module_commands(mod, results)
         except Exception as exc:
             print(f"⚠️  Skipping {module_prefix}.{module_name}: {exc}")
