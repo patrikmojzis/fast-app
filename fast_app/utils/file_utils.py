@@ -58,7 +58,7 @@ def join_paths(*paths: str) -> str:
     """
     Join multiple path components into a single path.
     """
-    return '/'.join(paths).replace('//', '/').strip('/')
+    return '/'.join(part for path in paths for part in path.split('/') if part)
 
 
 def is_image(filename: str) -> bool:
