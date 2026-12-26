@@ -59,6 +59,12 @@ def pascal_case_to_snake_case(pascal: type | str) -> str:
     """
     if not isinstance(pascal, str):
         pascal = pascal.__name__
+    # A string subclass can be unhashable or override __str__.
+    return _snake_case_name(str.__str__(pascal))
+
+
+@lru_cache(maxsize=256)
+def _snake_case_name(pascal: str) -> str:
     # Insert underscores before capital letters, except at the start
     s1 = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', pascal)
     snake = re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
