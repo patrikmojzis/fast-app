@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -333,17 +334,37 @@ def _normalize_jobs(jobs: list[SchedulerJobSpec]) -> list[_SchedulerJob]:
     return normalized
 
 
+async def _close_redis(client: aioredis.Redis) -> None:
+    try:
+        await client.aclose()
+    except Exception:
+        logging.exception("Could not close the scheduler Redis client")
+
+
 async def _get_redis() -> aioredis.Redis:
     global _redis
-    if _redis is not None:
-        return _redis
-    _redis = aioredis.Redis.from_url(
+    current = _redis
+    if current is not None:
+        return current
+
+    client = aioredis.Redis.from_url(
         os.getenv("REDIS_SCHEDULER_URL", "redis://localhost:6379/12"),
         decode_responses=True,
     )
-    # Ensure connection is healthy before proceeding
-    await _redis.ping()
-    return _redis
+    try:
+        await client.ping()
+    except (Exception, asyncio.CancelledError):
+        await _close_redis(client)
+        raise
+
+    if _redis is None:
+        _redis = client
+        return _redis
+
+    # Another scheduler finished connecting while ping was in flight.
+    current = _redis
+    await _close_redis(client)
+    return current
 
 
 async def run_scheduler(jobs: list[SchedulerJobSpec]) -> None:
@@ -359,7 +380,9 @@ async def run_scheduler(jobs: list[SchedulerJobSpec]) -> None:
             await r.ping()
         except Exception:
             global _redis
-            _redis = None
+            if _redis is r:
+                _redis = None
+                await _close_redis(r)
             r = await _get_redis()
 
         current_utc = now(timezone.utc)
