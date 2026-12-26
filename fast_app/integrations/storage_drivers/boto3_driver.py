@@ -79,6 +79,9 @@ class Boto3Driver(StorageDriver):
 
 
     async def delete(self, path: Union[str, List[str]]) -> bool:
+        return await asyncio.to_thread(self._delete, path)
+
+    def _delete(self, path: Union[str, List[str]]) -> bool:
         keys = [path] if isinstance(path, str) else path
         try:
             objects = [{"Key": self._key(k)} for k in keys]
@@ -173,6 +176,9 @@ class Boto3Driver(StorageDriver):
             return False
 
     async def delete_directory(self, directory: str) -> bool:
+        return await asyncio.to_thread(self._delete_directory, directory)
+
+    def _delete_directory(self, directory: str) -> bool:
         try:
             prefix = self._key(directory)
             if not prefix.endswith("/"):
