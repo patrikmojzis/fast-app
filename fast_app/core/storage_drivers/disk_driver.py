@@ -27,7 +27,7 @@ class DiskDriver(StorageDriver):
         return path.strip("/")
 
     async def exists(self, path: str) -> bool:
-        return self._full(self._secure(path)).exists()
+        return await asyncio.to_thread(self._full(self._secure(path)).exists)
 
     # Optional helper for frameworks to send files efficiently
     def absolute_path(self, path: str) -> Path:
@@ -89,17 +89,18 @@ class DiskDriver(StorageDriver):
         except Exception:
             return False
 
-    async def size(self, path: str) -> int:
+    async def _stat(self, path: str) -> os.stat_result:
         fp = self._full(self._secure(path))
-        if not fp.exists():
-            raise FileNotFoundError(f"File not found: {path}")
-        return fp.stat().st_size
+        try:
+            return await asyncio.to_thread(fp.stat)
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            raise FileNotFoundError(f"File not found: {path}") from exc
+
+    async def size(self, path: str) -> int:
+        return (await self._stat(path)).st_size
 
     async def last_modified(self, path: str) -> datetime:
-        fp = self._full(self._secure(path))
-        if not fp.exists():
-            raise FileNotFoundError(f"File not found: {path}")
-        return datetime.fromtimestamp(fp.stat().st_mtime)
+        return datetime.fromtimestamp((await self._stat(path)).st_mtime)
 
     async def files(self, directory: str = "", recursive: bool = False) -> List[str]:
         return await asyncio.to_thread(self._list, directory, recursive, directories=False)
