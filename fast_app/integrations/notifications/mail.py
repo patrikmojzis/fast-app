@@ -151,7 +151,8 @@ class Mail:
             with request.urlopen(req) as response:
                 response_data = json.loads(response.read().decode("utf-8"))
         except error.HTTPError as exc:
-            response_body = exc.read().decode("utf-8", errors="replace")
+            with exc:
+                response_body = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(
                 f"SMTP2GO request failed with status {exc.code}: {response_body}"
             ) from exc
