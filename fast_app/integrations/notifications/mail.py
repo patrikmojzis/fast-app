@@ -20,7 +20,7 @@ from fast_app.utils.file_utils import get_mime_type
 class MailAttachment(BaseModel):
     filename: str = Field(..., title="Attachment filename")
     content: bytes = Field(..., title="Attachment bytes")
-    content_type: Optional[str] = Field(None, title="Attachment MIME type")
+    content_type: Optional[str] = Field(default=None, title="Attachment MIME type")
 
     @property
     def resolved_content_type(self) -> str:
@@ -45,7 +45,7 @@ class MailAttachment(BaseModel):
 class MailMessage(BaseModel):
     subject: str = Field(..., title="Email subject")
     body: str = Field(..., title="Email body")
-    mime_type: str = Field("plain", title="MIME type of the email body")
+    mime_type: str = Field(default="plain", title="MIME type of the email body")
     attachments: list[MailAttachment] = Field(default_factory=list, title="Email attachments")
 
     def get_text_body(self) -> Optional[str]:
