@@ -2,7 +2,7 @@ import os
 import secrets
 import hashlib
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Any, Optional, TypedDict, Literal
+from typing import Dict, Any, Final, Optional, TypedDict, Literal
 
 import jwt
 from bson import ObjectId
@@ -12,8 +12,8 @@ from fast_app.exceptions.common_exceptions import EnvMissingException
 from fast_app.utils.datetime_utils import now
 
 # Token types
-ACCESS_TOKEN_TYPE = "access"
-REFRESH_TOKEN_TYPE = "refresh"
+ACCESS_TOKEN_TYPE: Final = "access"
+REFRESH_TOKEN_TYPE: Final = "refresh"
 
 # Token lifetimes (in seconds)
 ACCESS_TOKEN_LIFETIME = int(os.getenv("ACCESS_TOKEN_LIFETIME", 60 * 15))  # 15 minutes
@@ -26,7 +26,7 @@ class RefreshToken(TypedDict):
     sub: str | ObjectId  # User ID
     jti: str
     metadata: Optional[Dict[str, Any]]
-    token_type: Literal[REFRESH_TOKEN_TYPE]
+    token_type: Literal["refresh"]
     iat: int
     exp: int
 
@@ -34,7 +34,7 @@ class AccessToken(TypedDict):
     sub: str | ObjectId  # User ID
     sid: str | ObjectId  # Auth ID
     metadata: Optional[Dict[str, Any]]
-    token_type: Literal[ACCESS_TOKEN_TYPE]   
+    token_type: Literal["access"]
     iat: int
     exp: int
 
@@ -46,12 +46,14 @@ def _validate_env():
 def hash_token_value(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
-def create_access_token(sub: str | ObjectId, sid: str | ObjectId, metadata: Dict[str, Any] = None) -> str:
+def create_access_token(sub: str | ObjectId, sid: str | ObjectId, metadata: Optional[Dict[str, Any]] = None) -> str:
     """
     Create a JWT access token for a user.
     
     Args:
-        user_data: Dictionary containing user information
+        sub: User ID
+        sid: Auth ID
+        metadata: Optional application data
         
     Returns:
         JWT access token string
@@ -74,7 +76,7 @@ def create_access_token(sub: str | ObjectId, sid: str | ObjectId, metadata: Dict
 
 def create_refresh_token(
     sub: str | ObjectId,
-    metadata: Dict[str, Any] = None,
+    metadata: Optional[Dict[str, Any]] = None,
     *,
     token_id: Optional[str] = None,
 ) -> str:
@@ -82,7 +84,9 @@ def create_refresh_token(
     Create a JWT refresh token for a user.
     
     Args:
-        user_id: User ID
+        sub: User ID
+        metadata: Optional application data
+        token_id: Optional token identifier
         
     Returns:
         JWT refresh token string
@@ -103,7 +107,7 @@ def create_refresh_token(
     return jwt.encode(payload, os.getenv("SECRET_KEY"), algorithm=ALGORITHM)
 
 
-def decode_token(token: str, token_type: Optional[Literal[ACCESS_TOKEN_TYPE, REFRESH_TOKEN_TYPE]] = None) -> AccessToken | RefreshToken:
+def decode_token(token: str, token_type: Optional[Literal["access", "refresh"]] = None) -> AccessToken | RefreshToken:
     """
     Decode and validate a JWT token.
     
