@@ -51,7 +51,7 @@ class _KeyedBatchLoader(Generic[TModel]):
     """
 
     __slots__ = ("_model_cls", "_key_field", "_cache", "_pending",
-                 "_scheduled", "_in_flight", "_dirty")
+                 "_scheduled", "_in_flight", "_dirty", "_fetches")
 
     def __init__(self, model_cls: Type[TModel], key_field: str) -> None:
         self._model_cls = model_cls
@@ -61,6 +61,7 @@ class _KeyedBatchLoader(Generic[TModel]):
         self._scheduled: bool = False
         self._in_flight: Dict[Any, asyncio.Future[Optional[TModel]]] = {}
         self._dirty: Set[Any] = set()
+        self._fetches: Set[asyncio.Task[None]] = set()
 
     def _normalize_key(self, key: Any) -> Any:
         if self._key_field == "_id" and isinstance(key, str) and ObjectId.is_valid(key):
@@ -98,7 +99,9 @@ class _KeyedBatchLoader(Generic[TModel]):
         self._scheduled = False
 
         if batch:
-            loop.create_task(self._execute_batch(batch))
+            task = loop.create_task(self._execute_batch(batch))
+            self._fetches.add(task)
+            task.add_done_callback(self._fetches.discard)
 
     async def _execute_batch(
         self, batch: Dict[Any, List[asyncio.Future[Optional[TModel]]]]
