@@ -16,6 +16,7 @@ import fast_app.boot  # noqa: F401
 from fast_app.utils.async_farm_utils import (
     await_processes_death,
     close_after_setup_failure,
+    close_farm_resources,
     decode_message,
 )
 
@@ -128,11 +129,7 @@ class AsyncFarmSupervisor:
 
             self.print("🔌 Closing farm connections...")
 
-            if self.channel:
-                await self.channel.close()
-
-            if self.connection:
-                await self.connection.close()
+            await close_farm_resources(self.channel, self.connection)
 
     async def setup_connections(self) -> None:
         self.channel = await self.connection.channel()
