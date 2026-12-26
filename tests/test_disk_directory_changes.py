@@ -21,9 +21,9 @@ async def test_directory_changes_and_deletes_run_off_the_loop(
         calls.append(get_ident())
         mkdir(path, **kwargs)
 
-    def track_unlink(path: Path) -> None:
+    def track_unlink(path: Path, missing_ok: bool = False) -> None:
         calls.append(get_ident())
-        unlink(path)
+        unlink(path, missing_ok=missing_ok)
 
     def track_rmtree(path: Path) -> None:
         calls.append(get_ident())
