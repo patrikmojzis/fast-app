@@ -106,6 +106,8 @@ class RelationSpec:
 class FactoryMeta(type):
     """Metaclass collecting declared factory attributes on subclasses."""
 
+    _faker: _Faker | None
+
     def __new__(mcls, name: str, bases: tuple[type, ...], attrs: dict[str, Any]):
         declared: dict[str, FactoryAttribute] = {}
         for base in bases:
@@ -125,7 +127,7 @@ class FactoryMeta(type):
             bound_fields[field_name] = bound
 
         cls._declared_fields = bound_fields
-        cls._faker = _Faker() if _Faker is not None else None
+        cls._faker = None
         return cls
 
 
@@ -138,9 +140,15 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         self._declared_fields = type(self)._declared_fields
         self._relations: list[RelationSpec] = []
 
+    @classmethod
+    def _get_faker(cls) -> _Faker | None:
+        if cls._faker is None and _Faker is not None:
+            cls._faker = _Faker()
+        return cls._faker
+
     @property
     def faker(self) -> _Faker:
-        faker = type(self)._faker
+        faker = self._get_faker()
         if faker is None:
             raise RuntimeError(
                 "Optional dependency 'Faker' is not installed. Install fast-app[dev] "
@@ -243,15 +251,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         return values
 
     def _get_faker_for(self, attribute: FactoryAttribute) -> Optional[_Faker]:
-        faker = type(self)._faker
-        if faker is None:
-            if attribute.requires_faker:
-                raise RuntimeError(
-                    "Optional dependency 'Faker' is not installed. Install fast-app[dev] "
-                    "or add Faker to your project to use Faker-backed factory fields."
-                )
-            return None
-        return faker
+        return self.faker if attribute.requires_faker else self._get_faker()
 
     def build(self, **overrides: Any) -> TModel:
         data = self.build_dict(**overrides)
