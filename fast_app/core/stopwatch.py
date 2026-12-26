@@ -1,5 +1,7 @@
 import logging
 import time
+from types import TracebackType
+from typing import Self
 
 
 class Stopwatch:
@@ -38,12 +40,17 @@ class Stopwatch:
 
         return elapsed
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         # Reset timer when entering context
         self.start_time = time.time()
         self.end_time = None
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         # Call stop when exiting the context
         self.stop()
