@@ -97,13 +97,13 @@ async def _publish_pickled(payload: dict[str, Any], ttl_ms: int, headers: dict[s
             purpose="async_farm",
             env_var="ASYNC_FARM_SIGNING_KEY",
         )
-        expiration = ttl_ms if ttl_ms > 0 else None
-        props = {"headers": headers or {}}
-        if expiration is not None:
-            props["expiration"] = expiration
-        await channel.default_exchange.publish(
-            Message(body=body, delivery_mode=aio_pika.DeliveryMode.PERSISTENT, **props), routing_key=queue_name
+        message = Message(
+            body=body,
+            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            headers=headers or {},
+            expiration=ttl_ms if ttl_ms > 0 else None,
         )
+        await channel.default_exchange.publish(message, routing_key=queue_name)
 
 
 async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
