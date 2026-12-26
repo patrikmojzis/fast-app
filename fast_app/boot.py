@@ -8,7 +8,7 @@ from fast_app.core.storage import Storage
 from fast_app.core.storage_drivers import DiskDriver
 from fast_app.utils.autodiscovery.event_autodiscovery import autodiscover_events
 from fast_app.utils.autodiscovery.model_autodiscovery import autodiscover_models
-from fast_app.utils.env_utils import configure_env
+from fast_app.utils.env_utils import configure_env, has_app_config
 from fast_app.utils.logging import setup_logging
 
 if TYPE_CHECKING:
@@ -95,12 +95,7 @@ def boot_from_app_config():
 
     configure_env()   # Loading here allows having env values in app_config.py
 
-    try:
-        spec = importlib.util.find_spec("app.app_config")
-    except ModuleNotFoundError:
-        spec = None
-    
-    if spec is None:
+    if not has_app_config():
         boot()
         return
 
