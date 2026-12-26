@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from functools import wraps
-from typing import Callable, Any, Awaitable, Literal
+from typing import Callable, Any, Awaitable, Literal, ParamSpec
+
+P = ParamSpec("P")
 
 
 class Middleware(ABC):
@@ -21,9 +23,9 @@ class Middleware(ABC):
         """
         pass
     
-    def __call__(self, func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    def __call__(self, func: Callable[P, Awaitable[Any]]) -> Callable[P, Awaitable[Any]]:
         """Make the middleware callable as a decorator"""
         @wraps(func)
-        async def wrapper(*args, **kwargs):
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
             return await self.handle(func, *args, **kwargs)
         return wrapper
