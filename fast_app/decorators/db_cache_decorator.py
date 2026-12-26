@@ -32,7 +32,11 @@ def cached_db_retrieval(namespace: Optional[str] = None) -> Callable:
             version_prefix = await _version_prefix(ns)
             if version_prefix is None:
                 return await func(*args, **kwargs)
-            key = _make_cache_key(func, args, kwargs, version_prefix)
+            try:
+                key = _make_cache_key(func, args, kwargs, version_prefix)
+            except (pickle.PicklingError, TypeError, AttributeError):
+                # Local model classes and some driver options cannot be pickled.
+                return await func(*args, **kwargs)
             raw = await get_value(key)
             if raw is not None:
                 try:
