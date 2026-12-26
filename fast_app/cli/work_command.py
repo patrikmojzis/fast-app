@@ -46,6 +46,8 @@ class WorkCommand(CommandBase):
             sup = AsyncFarmSupervisor(verbose=False)
             sup_tui = SupervisorTUI(sup)
             sup_tui.run()
+            if sup_tui.return_code:
+                self._fail("Async Farm dashboard exited with an error.")
             return
 
         # Default: run supervisor without TUI; blocks until shutdown

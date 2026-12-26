@@ -86,9 +86,18 @@ class SupervisorTUI(App):  # type: ignore[misc]
         # Start supervisor in background within the same event loop
         if self._supervisor_task is None:
             self._supervisor_task = asyncio.create_task(self.supervisor.run())
+            self._supervisor_task.add_done_callback(self._supervisor_done)
 
         self._start_refresh()
         await self._update_view()
+
+    def _supervisor_done(self, task: asyncio.Task[None]) -> None:
+        error = None if task.cancelled() else task.exception()
+        if error is not None:
+            logging.error("Async Farm supervisor failed", exc_info=error)
+            self.exit(return_code=1)
+        else:
+            self.exit()
 
     def _start_refresh(self) -> None:
         if self._refresh_timer is None:
@@ -102,11 +111,6 @@ class SupervisorTUI(App):  # type: ignore[misc]
     async def _update_view(self) -> None:
         sup = self.supervisor
         now = time.time()
-
-        # If supervisor stopped (error or graceful), exit TUI
-        if self._supervisor_task and self._supervisor_task.done():
-            self.exit()
-            return
 
         if self._view_mode == "workers":
             # Hide log view in workers mode
@@ -290,8 +294,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
             await self._shutdown_supervisor(wait=True)
         except Exception:
             pass
-        # Exit TUI after supervisor stops (or on best effort)
-        self.exit()
+        # A completed supervisor task handles its own exit status.
+        if self._supervisor_task is None or not self._supervisor_task.done():
+            self.exit()
 
     async def _shutdown_supervisor(self, wait: bool = True) -> None:
         # Request graceful shutdown and optionally wait for completion
