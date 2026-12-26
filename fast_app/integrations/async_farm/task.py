@@ -241,12 +241,11 @@ class Task:
 
     def _start_timeouts(self):
         async def soft_timeout() -> None:
+            if not isinstance(self.soft_timeout_s, int):
+                raise TypeError("soft_timeout_s must be an integer")
             if self.soft_timeout_s <= 0:
                 return
-            for _ in range(self.soft_timeout_s):
-                if self.asyncio_task and self.asyncio_task.done():
-                    return
-                await asyncio.sleep(1)
+            await asyncio.sleep(self.soft_timeout_s)
 
             if self.asyncio_task and not self.asyncio_task.done():
                 self.status = "soft_timeout"
@@ -258,12 +257,11 @@ class Task:
                 self.asyncio_task.cancel()
 
         async def hard_timeout() -> None:
+            if not isinstance(self.hard_timeout_s, int):
+                raise TypeError("hard_timeout_s must be an integer")
             if self.hard_timeout_s <= 0:
                 return
-            for _ in range(self.hard_timeout_s):
-                if self.asyncio_task and self.asyncio_task.done():
-                    return
-                await asyncio.sleep(1)
+            await asyncio.sleep(self.hard_timeout_s)
 
             if self.asyncio_task and not self.asyncio_task.done():
                 logging.error(f"[WORKER TASK] Hard timeout reached for {self.func_path} ({self.hard_timeout_s}s)")

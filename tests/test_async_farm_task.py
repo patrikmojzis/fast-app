@@ -2,6 +2,7 @@ import asyncio
 import inspect
 import pickle
 from collections.abc import Coroutine, Generator
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -262,3 +263,34 @@ async def test_failed_ack_still_releases_worker_slot(importable: bool) -> None:
 
     done.assert_awaited_once_with(task)
     assert not task.ack_guard.acked
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["soft", "hard"])
+async def test_timeout_does_not_accumulate_scheduling_delays(
+    monkeypatch: pytest.MonkeyPatch, kind: str,
+) -> None:
+    message = AsyncMock()
+    message.body = _payload_for("tests.test_async_farm_task._slow", 1)
+    message.headers = {f"{kind}_timeout_s": 120}
+    task = Task(message)
+    elapsed = 0.0
+
+    async def delayed_sleep(seconds: float) -> None:
+        nonlocal elapsed
+        elapsed += seconds + 0.1
+
+    clock = SimpleNamespace(create_task=asyncio.create_task, sleep=delayed_sleep)
+    monkeypatch.setattr("fast_app.integrations.async_farm.task.asyncio", clock)
+    job = asyncio.create_task(asyncio.Event().wait())
+    task.asyncio_task = job
+    try:
+        task._start_timeouts()
+        timer = task.soft_t if kind == "soft" else task.hard_t
+        assert timer is not None
+        await timer
+        assert task.status == f"{kind}_timeout"
+        assert elapsed == pytest.approx(120.1)
+    finally:
+        job.cancel()
+        await asyncio.gather(job, return_exceptions=True)
