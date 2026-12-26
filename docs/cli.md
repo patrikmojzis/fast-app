@@ -135,7 +135,7 @@ Use `--verbose` to print collection-level details and declared index names even 
 - `2` when drift is detected
 - `1` on runtime errors
 
-`sync` creates missing indexes and recreates changed ones.
+`sync` creates missing indexes and recreates changed ones. Review `sync --dry-run` first. For each changed index, sync drops the old index before building its replacement, even without `--drop-stale`. A failed build leaves the old index missing. For example, check for duplicate keys before adding a unique constraint. A dry run compares declarations and does not attempt the build.
 
 `sync --dry-run` previews changes and exits with:
 - `0` when no changes are needed
