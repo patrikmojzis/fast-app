@@ -22,7 +22,7 @@ class HandleHttpExceptionsMiddleware(Middleware):
         except AppException as e:
             logging.exception("Application exception while handling request", exc_info=e)
             if os.getenv("ENV") == "debug":
-                raise e
+                raise
 
             return e.to_response()
         except WerkzeugHTTPException:
@@ -31,6 +31,6 @@ class HandleHttpExceptionsMiddleware(Middleware):
         except Exception as e:
             logging.exception("Unhandled exception while handling request", exc_info=e)
             if os.getenv("ENV") == "debug":
-                raise e
+                raise
 
             return ServerErrorException().to_response()
