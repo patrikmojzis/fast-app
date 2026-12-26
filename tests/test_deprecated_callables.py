@@ -36,7 +36,7 @@ def test_read_only_callable_keeps_deprecation_metadata_on_wrapper() -> None:
             return 7
 
     parse = deprecated("Use parse_v2.")(Parser())
-    assert parse.__deprecated__ == "Use parse_v2."
+    assert getattr(parse, "__deprecated__") == "Use parse_v2."
     with pytest.warns(DeprecationWarning, match="Parser") as caught:
         assert parse() == 7
     assert len(caught) == 1
