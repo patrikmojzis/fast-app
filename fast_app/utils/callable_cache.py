@@ -38,7 +38,8 @@ class WeakCallableResultCache(Generic[T]):
         try:
             cache_key = unwrap(target) if self._unwrap_callables else target
             with self._lock:
-                cached = self._cache.get(cache_key, _CACHE_MISS)
+                cache = self._cache
+                cached = cache.get(cache_key, _CACHE_MISS)
                 if cached is not _CACHE_MISS:
                     self._hits += 1
                     return cached
@@ -48,12 +49,13 @@ class WeakCallableResultCache(Generic[T]):
 
         value = self._loader(cache_key)
         with self._lock:
-            self._cache[cache_key] = value
+            cache[cache_key] = value
         return value
 
     def cache_clear(self) -> None:
         with self._lock:
-            self._cache.clear()
+            # In-flight loaders may still write to the previous dictionary.
+            self._cache = WeakKeyDictionary()
             self._hits = 0
             self._misses = 0
 
