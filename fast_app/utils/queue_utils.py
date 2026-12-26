@@ -38,9 +38,10 @@ def import_from_path(path: str) -> Any:
     if len(parts) < 2:
         raise ValueError(f"Invalid import path: {path}")
 
-    # Find the deepest importable module prefix
+    # In module:func the last part is an attribute, even if a submodule shares its name.
+    depth = len(parts) - 1 if path.endswith(":" + parts[-1]) else len(parts)
     module: Any | None = None
-    for i in range(len(parts), 0, -1):
+    for i in range(depth, 0, -1):
         module_name = ".".join(parts[:i])
         try:
             module = importlib.import_module(module_name)
