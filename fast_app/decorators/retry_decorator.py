@@ -17,7 +17,7 @@ def retry(
     :param retryable_errors: List of exception types that should trigger a retry
     :param max_retries: Maximum number of retry attempts (default: 3)
     :param delay: Initial delay between retries in seconds (default: 1.0)
-    :param backoff_multiplier: Multiplier for exponential backoff (default: 1.0 for no backoff)
+    :param backoff_multiplier: Multiplier for exponential backoff (default: 2.0, use 1.0 for no backoff)
     :return: Decorated function that retries on specified errors
     """
     def decorator(func: Callable) -> Callable:
