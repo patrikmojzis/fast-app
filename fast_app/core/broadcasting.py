@@ -31,8 +31,9 @@ async def broadcast(event: 'BroadcastEvent') -> bool:
     
     # Publish to Redis
     mgr = await get_sio_mgr()
+    event_name = event.get_event_name()
     results = await asyncio.gather(*(mgr.emit(
-        event.get_event_name(), 
+        event_name,
         payload, 
         room=broadcast_on.get("room"), 
         namespace=broadcast_on.get("namespace")
