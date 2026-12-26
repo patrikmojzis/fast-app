@@ -698,11 +698,7 @@ def build_profile_report(
             continue
 
         operation = _extract_operation_name(raw_doc)
-        if not operation or operation == "profile":
-            continue
-        if not include_writes and _is_write_operation(operation):
-            continue
-        if include_writes is False and not _is_read_operation(operation):
+        if not _is_read_operation(operation) and not (include_writes and _is_write_operation(operation)):
             continue
 
         matched_profile_docs += 1
