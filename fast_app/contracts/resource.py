@@ -44,10 +44,11 @@ class Resource(ABC):
             return None
 
         if isinstance(data, list):
-            # Build per-item dicts concurrently (if to_dict does I/O)
-            raw_items = await asyncio.gather(
-                *(self._maybe_await(self.to_dict(item)) for item in data)
-            )
+            raw_items: list[Any] = [self.to_dict(item) for item in data]
+            if type(self)._maybe_await is not Resource._maybe_await or any(
+                inspect.isawaitable(item) for item in raw_items
+            ):
+                raw_items = await asyncio.gather(*(self._maybe_await(item) for item in raw_items))
             resolved = await self._resolve(raw_items)
             return serialise(resolved)
 
