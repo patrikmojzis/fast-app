@@ -213,13 +213,17 @@ class Task:
     def _parse_func_path(self) -> Optional[Callable[..., Any]]:
         func_path = self.payload.get("func_path")
         if not func_path:
+            logging.error("[WORKER TASK] Missing function path")
             return None
 
         try:
-            func: Callable[..., Any] = import_from_path(func_path)
+            func: Callable[..., Any] | None = import_from_path(func_path)
         except Exception:
+            logging.exception("[WORKER TASK] Could not import %s", func_path)
             return None
         
+        if func is None:
+            logging.error("[WORKER TASK] No function to execute for %s", func_path)
         return func
 
     def _parse_args_and_kwargs(self) -> tuple[Any, Any]:
@@ -322,8 +326,7 @@ class Task:
         self.on_done = callback
 
     async def run(self):
-        if not self.func:
-            logging.error(f"[WORKER TASK] No function to execute for {self.func_path}")
+        if self.func is None:
             # Nothing to execute; still finalize bookkeeping so worker can drop the task
             await self._ack_and_finish()
             return
