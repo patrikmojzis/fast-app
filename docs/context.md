@@ -21,6 +21,7 @@ UserId = define_key[int]("user_id", require_picklable=True)
 
 context.set(UserId, 123)
 uid: int | None = context.get(UserId)
+context.clear(UserId)  # restore the registered default
 ```
 
 ### Defining keys vs. strings
@@ -86,7 +87,7 @@ await queue(do_work)
 - `define_key[T](name, default=None, require_picklable=False) -> ContextKey[T]`
 - `context.set(key_or_name, value) -> None`
 - `context.get(key_or_name, default=None)`
-- `context.clear(*names) -> None` (no names = clear known keys back to defaults)
+- `context.clear(*names) -> None` accepts typed keys and strings. With no arguments it restores all known keys to their defaults.
 - `context.snapshot(picklable_only=True, include_defaults=True) -> dict[str, Any]`
 - `context.install(mapping: dict[str, Any]) -> None`
 
