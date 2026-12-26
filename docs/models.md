@@ -211,6 +211,8 @@ await user.save()
 await User.update_many({"active": False}, {"$set": {"active": True}})
 ```
 
+`await user.refresh()` returns the same instance. If the document has disappeared, the instance retains its local values and the next `find_by_id()` in this request returns `None`.
+
 Use `touch()` to bump the `updated_at` timestamp without modifying other fields.
 
 ### Fields that stay fixed after creation
