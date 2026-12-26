@@ -1,26 +1,24 @@
 import asyncio
 import inspect
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, Awaitable, Optional, TypeVar, Union
+from typing import Any, Awaitable, Optional, TypeVar, Union
 
 from quart import jsonify, Response
 
+from fast_app import contracts
 from fast_app.core.model_batch_cache import ModelBatchCache
 from fast_app.utils.serialisation import serialise
 
-if TYPE_CHECKING:
-    from fast_app.contracts.model import Model
-
 ModelT = "Model"
 DataT = Union[
-    "Model",
-    list["Model"],
+    "contracts.Model",
+    list["contracts.Model"],
     None,
-    Awaitable[Optional["Model"]],
-    Awaitable[Optional[list["Model"]]],
+    Awaitable[Optional["contracts.Model"]],
+    Awaitable[Optional[list["contracts.Model"]]],
 ]
 
-_TModel = TypeVar("_TModel", bound="Model")
+_TModel = TypeVar("_TModel", bound="contracts.Model")
 
 
 class Resource(ABC):
@@ -102,5 +100,5 @@ class Resource(ABC):
         return value
 
     @abstractmethod
-    async def to_dict(self, data: "Model") -> dict:
+    async def to_dict(self, data: "contracts.Model") -> dict:
         ...
