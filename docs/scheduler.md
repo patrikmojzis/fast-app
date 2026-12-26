@@ -14,6 +14,7 @@ Notes:
 - `run_every` supports `ms`, `s`, `m`, `h`, `d`, `w` units (for example `"60s"`, `"1h30m"`, `"2d"`).
 - Durations below 1 second are rejected.
 - Cron uses 5 fields: `minute hour day month weekday`.
+- When both `day` and `weekday` are restricted, either one can match. For example, `0 9 1 * mon` runs at 09:00 on the first day of each month and every Monday. If the first falls on a Monday, the job is due once that morning.
 - Cron timezone defaults to `UTC` if not provided.
 
 ### Example
