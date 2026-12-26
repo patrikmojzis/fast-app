@@ -20,7 +20,7 @@ class User(Model):
     name: str | None = None
 ```
 
-Fields declared on the class become persisted attributes. Subclasses inherit these fields and can declare additional fields of their own. If a subclass overrides a field annotation, default text search uses the subclass type. Avoid suffixing the file or class with `Model`; FastApp handles that implicitly.
+Fields declared on the class become persisted attributes. Use `ClassVar` or `ClassVar[T]` for class-level metadata that should stay out of inserts and `dict()`. Subclasses inherit these fields and can declare additional fields of their own. If a subclass overrides a field annotation, default text search uses the subclass type. Avoid suffixing the file or class with `Model`; FastApp handles that implicitly.
 
 ## Creating and saving
 

@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from fast_app.contracts.model import Model
 
 
@@ -34,3 +36,17 @@ def test_text_search_uses_the_subclass_field_types() -> None:
     assert Book.searchable_fields() == ["label"]
     assert Book.model_fields()["code"] is int
     assert Book.all_fields() == Product.all_fields()
+
+
+def test_class_metadata_is_not_a_model_field() -> None:
+    class Product(Model):
+        category: ClassVar = "book"
+        country: ClassVar[str] = "SK"
+        name: str
+
+    book = Product(name="Dune", category="movie")
+
+    assert Product.fillable_fields() == ["name"]
+    assert book.category == "book"
+    assert "category" not in book.dict()
+    assert "country" not in book.dict()
