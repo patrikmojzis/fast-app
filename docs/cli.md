@@ -127,6 +127,8 @@ fast-app indexes sync
 fast-app indexes sync --drop-stale
 ```
 
+`--path` selects a models directory relative to the project root. Discovery imports Python modules directly in that directory, skipping names starting with `__`. Use `--path .` only when the project root itself contains the modules you intend to import.
+
 `status` prints drift summary without changing the database.
 Use `--verbose` to print collection-level details and declared index names even when there is no drift.
 
