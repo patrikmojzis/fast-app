@@ -44,7 +44,16 @@ LOG_LEVEL=DEBUG          # defaults to INFO
 - `ACCESS_TOKEN_LIFETIME` (seconds, optional): Default `900` (15 min).
 - `REFRESH_TOKEN_LIFETIME` (seconds, optional): Default `604800` (7 days).
 
-#### Redis (host/port shared)
+#### Redis
+
+Set `REDIS_CACHE_URL` and `REDIS_DATABASE_CACHE_URL` in the process environment **before importing FastApp**. The cache clients read them during import, before `fast_app.boot` loads application env files. For example, export them in the shell that starts the server or pass them through your container environment.
+
+```bash
+export REDIS_CACHE_URL=redis://localhost:6379/15
+export REDIS_DATABASE_CACHE_URL=redis://localhost:6379/13
+fast-app serve
+```
+
 - `REDIS_CACHE_URL` (optional): Default `redis://localhost:6379/15`.
 - `CACHE_SIGNING_KEY` (optional): Enables HMAC signing for `fast_app.core.cache` payloads. If unset, cache values are stored as raw pickled bytes.
 - `REDIS_SOCKETIO_URL` (optional): Default `redis://localhost:6379/14`.
@@ -106,8 +115,9 @@ SECRET_KEY=dev-secret-key-not-for-production
 # DB_NAME=fast-app
 # LOG_LEVEL=DEBUG
 # TRUST_PROXY_HEADERS=false  # set true only behind a trusted proxy
-# REDIS_HOST=localhost
-# REDIS_PORT=6379
+# Pass these two settings to the process before startup
+# REDIS_CACHE_URL=redis://localhost:6379/15
+# REDIS_DATABASE_CACHE_URL=redis://localhost:6379/13
 # QUEUE_DRIVER=sync           # or async_farm
 # RABBITMQ_URL=amqp://guest:guest@localhost:5672/
 # CACHE_SIGNING_KEY=
