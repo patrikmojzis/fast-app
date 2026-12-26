@@ -547,7 +547,7 @@ class Model:
             data = {}
             
         instance = await cls.find_one(query)
-        if instance:
+        if instance is not None:
             return instance
         return await cls.create({**query, **data})
 
@@ -707,7 +707,7 @@ class Model:
         cls: type[T], query: builtins.dict[str, Any], data: builtins.dict[str, Any]
     ) -> T:
         instance = await cls.find_one(query)
-        if instance:
+        if instance is not None:
             await instance.update(data)
         else:
             instance = await cls.create({**query, **data})
