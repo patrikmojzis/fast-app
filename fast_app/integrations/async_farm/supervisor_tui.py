@@ -162,14 +162,10 @@ class SupervisorTUI(App):  # type: ignore[misc]
     async def _render_tasks_snapshot(self) -> None:
         sup = self.supervisor
         tasks: List[Dict[str, Any]] = []
-        try:
-            for worker_id, lst in getattr(sup, "tasks_snapshots", {}).items():
-                for t in lst:
-                    item = dict(t)
-                    item["worker_id"] = worker_id
-                    tasks.append(item)
-        except Exception:
-            tasks = []
+        for worker_id, rows in sup.tasks_snapshots.items():
+            for row in rows:
+                if isinstance(row, dict):
+                    tasks.append({**row, "worker_id": worker_id})
 
         # Sort by started_at desc
         try:
