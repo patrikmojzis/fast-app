@@ -54,21 +54,19 @@ class LogErrorsChecker:
     
     def get_error_entries(self) -> List[LogErrorEntry]:
         """Parse log content and extract ERROR/CRITICAL entries from last `self.check_minutes` minutes"""
-        if not self.log_file_path.exists():
-                logging.warning(f"Log file not found: {self.log_file_path}")
-                return []
-            
-        # Read the entire log file
-        with open(self.log_file_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-            
-        if not content.strip():
+        try:
+            log = open(self.log_file_path, encoding="utf-8")
+        except FileNotFoundError:
+            logging.warning(f"Log file not found: {self.log_file_path}")
             return []
 
-        lines = content.split('\n')
-        errors = []
-        current_error = None
-        
+        with log:
+            return self._parse_entries(log)
+
+    def _parse_entries(self, lines: Iterable[str]) -> List[LogErrorEntry]:
+        errors: List[LogErrorEntry] = []
+        current_error: LogErrorEntry | None = None
+
         for line in lines:
             line = line.strip()
             if not line:
