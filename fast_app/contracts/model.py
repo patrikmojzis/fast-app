@@ -771,8 +771,8 @@ class Model:
 
         super().__setattr__(key, value)
 
-    def dict(self, *args, **kwargs):
-        """Override the default dict method."""
+    def dict(self, *args: Any, **kwargs: Any) -> builtins.dict[str, Any]:
+        """Return the model fields with their serialized values."""
         data = {key: serialise(getattr(self, key)) for key in self.all_fields()}
         return data
 
