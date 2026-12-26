@@ -413,8 +413,9 @@ class AsyncFarmSupervisor:
         while not self.shutdown_requested:
             now_ts = time.time()
             for worker_id in list(self.workers):
+                # The previous termination may have overlapped graceful shutdown.
                 state = self.workers.get(worker_id)
-                if state is None:
+                if state is None or self.shutdown_requested:
                     continue
                 last_ts = state.get("last_heartbeat_timestamp")
                 if last_ts is None or float(last_ts) + timeout_s < now_ts:
