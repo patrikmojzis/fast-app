@@ -124,3 +124,12 @@ def test_resource_requires_all_actions() -> None:
     with pytest.raises(AttributeError, match="'show' for resource action"):
         Route.resource("/lead", controller)
 
+
+@pytest.mark.parametrize("action", ["index", "show"])
+def test_missing_override_names_the_resource_action(action: str) -> None:
+    with pytest.raises(AttributeError) as exc:
+        Route.resource("/lead", LeadController(), controller_methods={action: "unavailable"})
+
+    message = str(exc.value)
+    assert "'LeadController'" in message
+    assert f"'unavailable' for resource action '{action}' (GET)" in message
