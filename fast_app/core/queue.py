@@ -3,6 +3,8 @@ import logging
 import os
 from typing import Any, Callable
 
+_background_tasks: set[asyncio.Task[Any]] = set()
+
 
 async def queue(func: Callable[..., Any], *args, **kwargs) -> None:
     driver = os.getenv("QUEUE_DRIVER", "sync").lower()
@@ -11,7 +13,9 @@ async def queue(func: Callable[..., Any], *args, **kwargs) -> None:
         logging.debug("[QUEUE] Executing function sync")
         result = func(*args, **kwargs)
         if asyncio.iscoroutine(result):
-            asyncio.create_task(result)
+            task = asyncio.create_task(result)
+            _background_tasks.add(task)
+            task.add_done_callback(_background_tasks.discard)
         return
 
     if driver == "async_farm":
