@@ -299,7 +299,7 @@ class FileStorageValidator:
         sample = bytearray()
         size_bytes = 0
         while True:
-            chunk = stream.read(min(64 * 1024, self.max_size_bytes + 1))
+            chunk = stream.read(min(64 * 1024, self.max_size_bytes - size_bytes + 1))
             if not chunk:
                 break
             if len(sample) < self._mime_probe_bytes:
@@ -317,7 +317,7 @@ class FileStorageValidator:
 
         Returns: (is_valid, error_message, meta)
           meta = {
-            "filename", "size_bytes",
+            "filename", "size_bytes",  # bytes observed for oversized non-seekable streams
             "ext",
             "real_mime",        # preferred MIME (magic -> guess)
             "magic_mime",       # from libmagic (optional)
