@@ -280,7 +280,12 @@ def get_query(schema: type[BaseModel]) -> dict:
     """
     args = request.args
     query_data: dict = {}
-    for field_spec in _get_query_field_specs(schema):
+    # An unresolved annotation may become a list after model_rebuild().
+    if schema.__pydantic_complete__:
+        fields = _get_query_field_specs(schema)
+    else:
+        fields = _get_query_field_specs.__wrapped__(schema)
+    for field_spec in fields:
         name = field_spec.name
         alias = field_spec.alias
         if alias and (alias in args or f"{alias}[]" in args):
