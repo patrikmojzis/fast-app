@@ -52,7 +52,9 @@ def boot(*,
         env_file_name=env_file_name,
         storage_disks=storage_disks,
         storage_default_disk=storage_default_disk,
+        storage_custom_drivers=storage_custom_drivers,
         serialisers=serialisers,
+        log_file_name=log_file_name,
     )
     
     configure_env(env_file_name)
