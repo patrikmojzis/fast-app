@@ -59,6 +59,9 @@ class DiskDriver(StorageDriver):
         return secure
 
     async def delete(self, path: Union[str, List[str]]) -> bool:
+        return await asyncio.to_thread(self._delete, path)
+
+    def _delete(self, path: Union[str, List[str]]) -> bool:
         paths = [path] if isinstance(path, str) else path
         try:
             for p in paths:
@@ -120,12 +123,15 @@ class DiskDriver(StorageDriver):
     async def make_directory(self, path: str) -> bool:
         try:
             dp = self._full(self._secure(path))
-            dp.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(dp.mkdir, parents=True, exist_ok=True)
             return True
         except Exception:
             return False
 
     async def delete_directory(self, directory: str) -> bool:
+        return await asyncio.to_thread(self._delete_directory, directory)
+
+    def _delete_directory(self, directory: str) -> bool:
         try:
             dp = self._full(self._secure(directory))
             if dp.exists() and dp.is_dir():
