@@ -27,7 +27,7 @@ class VersionCommand(CommandBase):
                 data = tomllib.load(f)
             project_section = data.get("project", {})
             version_value = project_section.get("version")
-            if isinstance(version_value, str) and version_value:
+            if project_section.get("name") == "fast-app" and isinstance(version_value, str) and version_value:
                 return version_value
         except Exception:
             pass
