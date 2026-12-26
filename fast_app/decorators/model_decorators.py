@@ -1,3 +1,4 @@
+from copy import deepcopy
 from functools import wraps
 from typing import TYPE_CHECKING, Type, TypeVar
 
@@ -43,13 +44,13 @@ def register_search_relation(field: str, model: str, search_fields: list[str]):
         relation = {
             "field": field,
             "model": model,
-            "search_fields": search_fields
+            "search_fields": list(search_fields)
         }
         relations = getattr(model_cls, "search_relations", None)
         if relations is None:
             model_cls.search_relations = []
         elif "search_relations" not in vars(model_cls):
-            model_cls.search_relations = relations.copy()
+            model_cls.search_relations = deepcopy(relations)
         model_cls.search_relations.append(relation)
         return model_cls
     return decorator
