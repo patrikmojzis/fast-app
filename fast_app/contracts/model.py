@@ -317,7 +317,6 @@ class Model:
         if type(self)._transactional_fields is None:
             result = await coll.insert_one(data)
             self._id = result.inserted_id
-            await self.refresh()
         else:
             (saved,) = await self._insert_transactionally(coll, [data])
             # A refresh could read a later write before on_created runs.
@@ -325,10 +324,12 @@ class Model:
                 if key in saved:
                     super().__setattr__(key, saved[key])
             self.clean = {}
-        await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
+        try:
+            await bump_collection_version_async(self.collection_name())
+        finally:
+            ModelBatchCache.clear(self.__class__)
         if type(self)._transactional_fields is None:
-            ModelBatchCache.prime(self.__class__, self._id, self)
+            await self.refresh()
         await self._notify_observer('on_created')
 
     @classmethod
@@ -351,7 +352,7 @@ class Model:
                     super().__setattr__(key, value)
             self.clean = {}
         ModelBatchCache.clear(self.__class__)
-        ModelBatchCache.prime(self.__class__, self._id, self)
+        ModelBatchCache.prime(self.__class__, self._id, self if data else None)
         return self
 
     @classmethod
@@ -638,10 +639,11 @@ class Model:
             ModelBatchCache.clear(type(self))
             raise ModelNotFoundException(type(self).__name__)
 
+        try:
+            await bump_collection_version_async(self.collection_name())
+        finally:
+            ModelBatchCache.clear(self.__class__)
         await self.refresh()
-        await bump_collection_version_async(self.collection_name())
-        ModelBatchCache.clear(self.__class__)
-        ModelBatchCache.prime(self.__class__, self._id, self)
 
     @classmethod
     async def count(cls, query: builtins.dict[str, Any] | None = None, **kwargs) -> int:
