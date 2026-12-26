@@ -160,13 +160,16 @@ class UniqueValidatorRule(ValidatorRule):
         return current_id
 
     async def validate(self, *, value: Any, data: dict, loc: Sequence[str]) -> None:
+        if self.allow_null and (value is None or value == ""):
+            return
+        if self.each and isinstance(value, list) and not value:
+            return
+
         model_class = self._resolve_model_class(loc)
         db_key = self._resolve_db_key(loc)
         display = self._display_name(loc)
 
         if value is None or value == "":
-            if self.allow_null:
-                return
             raise ValidationRuleException(f"[Unique] Field `{display}` is required.", loc=tuple(loc))
 
         current_id = await self._resolve_current_id(model_class)

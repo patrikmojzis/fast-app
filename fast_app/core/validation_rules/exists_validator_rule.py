@@ -85,12 +85,15 @@ class ExistsValidatorRule(ValidatorRule):
         return self._resolved_model
 
     async def validate(self, *, value: Any, data: dict, loc: Sequence[str]) -> None:
+        if self.allow_null and (value is None or value == ""):
+            return
+        if self.each and isinstance(value, list) and not value:
+            return
+
         model_class = self._resolve_model_class(loc)
         display = self._display_name(loc)
 
         if value is None or value == "":
-            if self.allow_null:
-                return
             raise ValidationRuleException(f"[Exists] Field `{display}` is required.", loc=tuple(loc))
 
         items = value if (self.each and isinstance(value, list)) else [value]
