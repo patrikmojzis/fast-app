@@ -44,25 +44,19 @@ def _create_flexible_regex(word: str) -> str:
 def _iter_search_tokens(query: str):
     seen: set[str] = set()
 
-    for chunk in re.findall(r'\d+|\D+', query.lower()):
-        if chunk.isdigit():
-            words = [chunk]
-        else:
-            words = re.findall(r'\w+', chunk)
+    # Split letter and digit runs without collecting the unused tail.
+    for match in re.finditer(r'\d+|[^\W\d]+', query.lower()):
+        word = match.group()
+        if not word.isdigit() and len(word) < MIN_TEXT_SEARCH_TOKEN_LENGTH:
+            continue
+        if word in seen:
+            continue
 
-        for word in words:
-            if not word:
-                continue
-            if not word.isdigit() and len(word) < MIN_TEXT_SEARCH_TOKEN_LENGTH:
-                continue
-            if word in seen:
-                continue
+        seen.add(word)
+        yield word
 
-            seen.add(word)
-            yield word
-
-            if len(seen) >= MAX_SEARCH_TOKENS:
-                return
+        if len(seen) >= MAX_SEARCH_TOKENS:
+            return
 
 
 def build_search_query_from_string(query: str, search_fields: list[str] = None) -> dict:
