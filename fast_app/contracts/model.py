@@ -8,7 +8,7 @@ from typing import Annotated, Optional, TypeVar, ClassVar, Any, get_type_hints, 
 from typing import TYPE_CHECKING
 
 from bson import ObjectId
-from motor.motor_asyncio import AsyncIOMotorClientSession
+from motor.motor_asyncio import AsyncIOMotorClientSession, AsyncIOMotorCollection
 from pymongo import ReturnDocument
 from pymongo.results import UpdateResult
 
@@ -26,7 +26,7 @@ from fast_app.utils.serialisation import pascal_case_to_snake_case, serialise
 from fast_app.utils.versioned_cache import bump_collection_version_async
 
 if TYPE_CHECKING:
-    from motor.motor_asyncio import AsyncIOMotorCollection, AsyncIOMotorCommandCursor
+    from motor.motor_asyncio import AsyncIOMotorCommandCursor
     from fast_app import Observer
 
 from fast_app.contracts.factory import Factory
