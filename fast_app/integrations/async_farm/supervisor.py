@@ -114,6 +114,8 @@ class AsyncFarmSupervisor:
         try:
             # Spawn baseline workers
             for _ in range(self.min_workers):
+                if self.shutdown_requested:
+                    break
                 await self.spawn_worker()
 
             # Start consumers
