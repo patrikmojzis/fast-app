@@ -905,7 +905,7 @@ def _should_include_namespace(
         return False
     if include_system:
         return True
-    return ".system." not in namespace
+    return not namespace.startswith(f"{database}.system.")
 
 
 def _namespace_allowed(
