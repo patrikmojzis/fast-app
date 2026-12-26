@@ -563,9 +563,10 @@ async def capture_profile_report(
         enabled = True
         start_at = datetime.now(UTC)
         if status_callback is not None:
-            status_callback(
-                f"Mongo profiler enabled for `{db.name}`. Capturing for {window_seconds:.1f}s..."
-            )
+            message = f"Mongo profiler enabled for `{db.name}`. Capturing for {window_seconds:.1f}s..."
+            if not capture_all and "filter" in original:
+                message += " The active profiler filter takes precedence over slowms and sampleRate."
+            status_callback(message)
         await asyncio.sleep(window_seconds)
         end_at = datetime.now(UTC)
     finally:
