@@ -18,7 +18,10 @@ def autodiscover_events() -> Optional[Dict[Type['Event'], List[Type['EventListen
     # First check if the module exists at all to avoid misreporting on inner import errors
     try:
         spec = importlib.util.find_spec("app.event_provider")
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"app", "app.event_provider"}:
+            logging.error("Error locating app.event_provider: %s", exc)
+            return None
         spec = None
         
     if spec is None:
