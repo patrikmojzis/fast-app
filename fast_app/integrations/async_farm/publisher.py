@@ -88,12 +88,17 @@ async def _ensure_pools() -> tuple[Pool, Pool]:
 
 
 async def _publish_pickled(payload: dict[str, Any], ttl_ms: int, headers: dict[str, Any] | None = None) -> None:
+    limit = int(os.getenv("ASYNC_FARM_MAX_PAYLOAD_BYTES", str(256 * 1024)))
+    raw = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
+    if len(raw) > limit:
+        raise ValueError(f"AsyncFarm payload too large: {len(raw)} bytes > MAX_PAYLOAD_BYTES={limit}")
+
     _, channel_pool = await _ensure_pools()
 
     async with channel_pool.acquire() as channel:
         queue_name = getattr(channel, "_fast_app_queue_name", os.getenv("ASYNC_FARM_JOBS_QUEUE", "async_farm.jobs"))
         body = dumps_signed_bytes(
-            pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL),
+            raw,
             purpose="async_farm",
             env_var="ASYNC_FARM_SIGNING_KEY",
         )
@@ -129,7 +134,6 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
     )
 
     # Optional compression for large payloads
-    MAX_PAYLOAD_BYTES = int(os.getenv("ASYNC_FARM_MAX_PAYLOAD_BYTES", str(256 * 1024)))
     args_pickled = pickle.dumps(args, protocol=pickle.HIGHEST_PROTOCOL)
     kwargs_pickled = pickle.dumps(kwargs, protocol=pickle.HIGHEST_PROTOCOL)
     args_compressed = False
@@ -159,10 +163,6 @@ async def enqueue_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) 
         "ctx_snapshot": ctx_snapshot,
         # "boot_args": boot_args,
     }
-
-    est_size = len(pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL))
-    if est_size > MAX_PAYLOAD_BYTES:
-        raise ValueError(f"AsyncFarm payload too large: {est_size} bytes > MAX_PAYLOAD_BYTES={MAX_PAYLOAD_BYTES}")
 
     headers: dict[str, Any] | None = None
     if soft_timeout is not None or hard_timeout is not None:
