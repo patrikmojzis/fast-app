@@ -27,16 +27,19 @@ def collect_list_values(param_name: str) -> list[str]:
     single CSV value (e.g. "a,b,c").
     """
     # Repeated keys: ?tag=a&tag=b
-    values: list[str] = request.args.getlist(param_name)
+    args = request.args
+    values: list[str] = args.getlist(param_name)
     # key[] style: ?tag[]=a&tag[]=b
-    values += request.args.getlist(f"{param_name}[]")
+    values += args.getlist(f"{param_name}[]")
     if not values:
         return []
     # If any value contains commas, split and flatten
     split_values: list[str] = []
     for raw in values:
         if "," in raw:
-            split_values.extend([part.strip() for part in raw.split(",") if part.strip() != ""])
+            for part in raw.split(","):
+                if stripped := part.strip():
+                    split_values.append(stripped)
         else:
             split_values.append(raw)
     return split_values
