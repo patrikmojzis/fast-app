@@ -1,4 +1,4 @@
-from typing import Any, Callable, Mapping, Optional, Union, List
+from typing import Any, Callable, Mapping, Optional, Self, Union, List
 
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -24,36 +24,36 @@ class Route(BaseModel):
     
     # HTTP method class methods
     @classmethod
-    def get(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def get(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["GET"], middlewares=middlewares)
     
     @classmethod
-    def post(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def post(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["POST"], middlewares=middlewares)
     
     @classmethod
-    def patch(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def patch(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["PATCH"], middlewares=middlewares)
     
     @classmethod
-    def delete(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def delete(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["DELETE"], middlewares=middlewares)
     
     @classmethod
-    def put(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def put(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["PUT"], middlewares=middlewares)
 
     @classmethod
-    def options(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def options(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["OPTIONS"], middlewares=middlewares)
     
     @classmethod
-    def head(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def head(cls, path: str, handler: Callable, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         return cls(path=path, handler=handler, methods=["HEAD"], middlewares=middlewares)
     
     # Route grouping method
     @classmethod
-    def group(cls, prefix: str = "", routes: Optional[List['Route']] = None, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> 'Route':
+    def group(cls, prefix: str = "", routes: Optional[List['Route']] = None, middlewares: Optional[List[Union[Middleware, Callable]]] = None) -> Self:
         """Create a route group with prefix, routes, and middlewares"""
         return cls(
             path="",  # Groups don't have individual paths
@@ -71,7 +71,7 @@ class Route(BaseModel):
         middlewares: Optional[List[Union[Middleware, Callable]]] = None,
         controller_methods: Optional[Mapping[str, str]] = None,
         parameter: Optional[str] = None,
-    ) -> 'Route':
+    ) -> Self:
         """Create a CRUD resource group for a controller."""
 
         action_definitions = (
