@@ -42,13 +42,18 @@ def _install_print_hook() -> None:
 
     def _wrapped_print(*args: Any, **kwargs: Any) -> None:
         capture = _CURRENT_TASK_CAPTURE.get()
-        if capture is not None:
-            file_obj = kwargs.get("file", sys.stdout)
+        file_obj = kwargs.get("file")
+        if capture is not None and (
+            file_obj is None or file_obj is sys.stdout or file_obj is sys.stderr
+        ):
             stream_name = "stderr" if file_obj is sys.stderr else "stdout"
+            sep = kwargs.get("sep")
+            if not isinstance(sep, str):
+                sep = " "
             try:
-                text = " ".join(str(a) for a in args)
+                text = sep.join(str(a) for a in args)
             except Exception:
-                text = " ".join(repr(a) for a in args)
+                text = sep.join(repr(a) for a in args)
             try:
                 capture(stream_name, text, None)
             except Exception:
