@@ -14,7 +14,7 @@ class Migration(ABC):
 
     @abstractmethod
     def migrate(self) -> Any:
-        """Run the migration asynchronously."""
+        """Run the migration or return an awaitable for the CLI to finish."""
         raise NotImplementedError
 
 
