@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, TypeAlias
 
@@ -45,6 +46,12 @@ class Index:
             normalised_keys.append((field, direction))
 
         object.__setattr__(self, "keys", normalised_keys)
+        if self.partial_filter_expression is not None:
+            object.__setattr__(
+                self, "partial_filter_expression", deepcopy(self.partial_filter_expression)
+            )
+        if self.collation is not None:
+            object.__setattr__(self, "collation", deepcopy(self.collation))
 
         if self.expire_after_seconds is not None and self.expire_after_seconds < 0:
             raise ValueError("expire_after_seconds must be greater than or equal to 0")
@@ -57,11 +64,11 @@ class Index:
         if self.sparse:
             options["sparse"] = True
         if self.partial_filter_expression is not None:
-            options["partialFilterExpression"] = self.partial_filter_expression
+            options["partialFilterExpression"] = deepcopy(self.partial_filter_expression)
         if self.expire_after_seconds is not None:
             options["expireAfterSeconds"] = self.expire_after_seconds
         if self.collation is not None:
-            options["collation"] = self.collation
+            options["collation"] = deepcopy(self.collation)
         if self.hidden:
             options["hidden"] = True
 
