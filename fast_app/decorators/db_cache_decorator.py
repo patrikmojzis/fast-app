@@ -5,6 +5,8 @@ import os
 import pickle
 from typing import Any, Callable, Optional
 
+from motor.motor_asyncio import AsyncIOMotorClientSession
+
 from fast_app.utils.versioned_cache import (
     delete_value,
     get_collection_version,
@@ -29,6 +31,9 @@ def cached_db_retrieval(namespace: Optional[str] = None) -> Callable:
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs) -> Any:
             ns = namespace or _infer_namespace(func, args, kwargs)
+            if isinstance(kwargs.get("session"), AsyncIOMotorClientSession):
+                # Session reads can see uncommitted changes and cannot share cached results.
+                return await func(*args, **kwargs)
             version_prefix = await _version_prefix(ns)
             if version_prefix is None:
                 return await func(*args, **kwargs)

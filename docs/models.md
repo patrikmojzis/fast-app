@@ -77,6 +77,11 @@ This requires a replica set or sharded cluster. Ordinary models open no session.
 FastApp invalidates the inserted model's cache. If the callback writes to other
 cached models, invalidate those separately after commit.
 
+For reads with the same Motor session, pass `session=session` to `find()`,
+`find_one()` or `count()`. These calls bypass the shared query cache so they
+can see changes inside the transaction. Use `find_one({"_id": key}, session=session)`
+when looking up a single ID in the transaction.
+
 MongoDB can replay the callback. Keep external effects such as email in
 `on_created`. It runs outside the transaction with the stored document and is
 never replayed by the driver. If it fails, the insert remains committed.
