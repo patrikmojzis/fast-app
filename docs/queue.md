@@ -38,13 +38,15 @@ When using `async_farm`, you can specify soft and hard timeouts via special kwar
 await queue(
     process_large_report,
     report_id="abc123",
-    __soft_timeout_s=300,   # warn after 5 minutes
-    __hard_timeout_s=600,   # force kill after 10 minutes
+    __soft_timeout_s=300,   # request cancellation after 5 minutes
+    __hard_timeout_s=600,   # request worker shutdown if still running
 )
 ```
 
-- **Soft timeout** — logs a warning and cancels the asyncio task wrapper, but the underlying work may continue until the hard timeout.
-- **Hard timeout** — forcibly terminates the worker process after the specified duration.
+- **Soft timeout** requests cancellation of the asyncio task. When that task finishes, the worker cancels its remaining timers.
+- **Hard timeout** applies while the asyncio task is still pending. The worker acknowledges the job and requests shutdown.
+
+Cancelling a task cannot stop synchronous work already running in a thread. That work may continue after the job is acknowledged. Set timeouts on blocking operations such as HTTP calls.
 
 These kwargs are stripped before the function receives its arguments.
 

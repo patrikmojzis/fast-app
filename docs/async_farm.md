@@ -67,8 +67,8 @@ Each worker keeps a bounded number of concurrent tasks (`PREFETCH_PER_WORKER`, d
 
 Timeout handling:
 
-- **Soft timeout** — marks the task as `soft_timeout`, cancels the asyncio wrapper, and notifies the supervisor, but lets the underlying work finish until the hard timeout.
-- **Hard timeout** — publishes an event, ack’s the job, records the logs, and requests worker shutdown (followed by a forced exit after a 2-minute safety window).
+- **Soft timeout** marks the job as `soft_timeout`, notifies the supervisor and requests cancellation of the asyncio wrapper. When the wrapper finishes, its hard timer is cancelled. A synchronous function already running in a thread may continue.
+- **Hard timeout** applies if the wrapper is still pending. The worker acknowledges the message, publishes a timeout event, records a snapshot and requests shutdown. The callback also schedules a fallback process exit after two minutes if it is still running.
 
 ### Supervisor watchdog
 
