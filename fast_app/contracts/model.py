@@ -407,6 +407,11 @@ class Model:
                 if not relation_fields:
                     continue
                                 
+                related_query = await cls.query_modifier({}, "search", related_model_name)
+                if not search_query:
+                    # The direct branch already matches every document in scope.
+                    continue
+
                 # Add unionWith to include related matches
                 pipeline.append({
                     "$unionWith": {
@@ -415,7 +420,7 @@ class Model:
                             # Find documents in the related collection matching the search query
                             {"$match": {
                                 "$and": [
-                                    await cls.query_modifier({}, "search", related_model_name),
+                                    related_query,
                                     build_search_query_from_string(query, relation_fields)
                                 ]
                             }},
