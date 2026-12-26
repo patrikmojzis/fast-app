@@ -65,12 +65,12 @@ class AsyncFarmSupervisor:
         self.shutdown_requested = False
 
         # Connections
-        self.connection: Optional[aio_pika.RobustConnection] = None
-        self.channel: Optional[aio_pika.RobustChannel] = None
-        self.supervisor_to_workers_exchange: Optional[aio_pika.RobustExchange] = None
-        self.worker_to_supervisor_exchange: Optional[aio_pika.RobustExchange] = None
-        self.jobs_queue: Optional[aio_pika.RobustQueue] = None
-        self.supervisor_queue: Optional[aio_pika.RobustQueue] = None
+        self.connection: Optional[aio_pika.abc.AbstractRobustConnection] = None
+        self.channel: Optional[aio_pika.abc.AbstractChannel] = None
+        self.supervisor_to_workers_exchange: Optional[aio_pika.abc.AbstractExchange] = None
+        self.worker_to_supervisor_exchange: Optional[aio_pika.abc.AbstractExchange] = None
+        self.jobs_queue: Optional[aio_pika.abc.AbstractQueue] = None
+        self.supervisor_queue: Optional[aio_pika.abc.AbstractQueue] = None
 
         self.verbose = verbose
 
@@ -135,6 +135,8 @@ class AsyncFarmSupervisor:
                 await self.connection.close()
 
     async def setup_connections(self) -> None:
+        if self.connection is None:
+            raise AttributeError("Supervisor connection is not initialized")
         self.channel = await self.connection.channel()
 
         self.jobs_queue = await self.channel.declare_queue(JOBS_QUEUE, durable=True)
@@ -185,7 +187,7 @@ class AsyncFarmSupervisor:
                         break
     
     # ---------------- consumers ----------------
-    async def on_control_message(self, message: aio_pika.IncomingMessage) -> None:
+    async def on_control_message(self, message: aio_pika.abc.AbstractIncomingMessage) -> None:
         payload = decode_message(message.body)
         if not payload:
             return
@@ -221,6 +223,9 @@ class AsyncFarmSupervisor:
     # ---------------- publishers ----------------
     async def publish_to_workers(self, payload: dict) -> None:
         payload = json.dumps(payload).encode("utf-8")
+        if self.supervisor_to_workers_exchange is None:
+            self.print("⚠️ Cannot publish to workers", "control exchange not initialized")
+            return
         try:
             await self.supervisor_to_workers_exchange.publish(
                 aio_pika.Message(body=payload), 
@@ -342,7 +347,7 @@ class AsyncFarmSupervisor:
             self.print(f"🧑‍🌾🔫 Force killing {len(procs)} stubborn workers...")
             [p.kill() for p in procs if p.is_alive()]        
 
-    async def _poll_queue_depth(self, queue: aio_pika.RobustQueue) -> int | None:
+    async def _poll_queue_depth(self, queue: aio_pika.abc.AbstractQueue) -> int | None:
         await queue.declare()
         # Shutdown can be requested while the broker responds.
         if self.shutdown_requested:
