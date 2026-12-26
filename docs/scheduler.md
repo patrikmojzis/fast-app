@@ -16,6 +16,12 @@ Notes:
 - Cron uses 5 fields: `minute hour day month weekday`.
 - Cron timezone defaults to `UTC` if not provided.
 
+### Daylight saving time
+
+Cron follows the clock in the configured time zone. In `Europe/Prague`, a job scheduled for `30 2 * * *` skips the spring day when 02:30 is missing. In autumn, both occurrences of 02:30 can run because the Redis key includes the UTC offset.
+
+Use UTC for a fixed instant each day. For at most one run per local date, choose a time outside the clock change or make the job idempotent by local date.
+
 ### Example
 ```python
 from fast_app.core.scheduler import run_scheduler
