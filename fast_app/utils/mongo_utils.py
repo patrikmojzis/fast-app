@@ -104,12 +104,14 @@ async def maybe_start_change_stream_watcher(db) -> None:
 async def stop_change_stream_watcher() -> None:
     """Stop the change stream watcher task if running."""
     global _watch_task
-    if _watch_task is not None:
-        _watch_task.cancel()
+    task = _watch_task
+    if task is not None:
+        task.cancel()
         try:
-            await _watch_task
+            await task
         except asyncio.CancelledError:
             pass
         finally:
-            _watch_task = None
+            if _watch_task is task:
+                _watch_task = None
 
