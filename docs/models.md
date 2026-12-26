@@ -154,6 +154,15 @@ user = await lead.user()
 - `has_many(child_model, parent_key="_id", child_key="snake_case_model_name_id")`
 
 Override `parent_key` or `child_key` for non-standard schemas. Example default: `ChatQuery` -> `chat_query_id`. Each helper automatically converts string IDs to `ObjectId` when `is_object_id` is `True` (default).
+
+When a relation uses a string or integer reference field, pass `is_object_id=False` to keep that value. For example, to match a parent's `code` against its children's `parent_code`:
+
+```python
+first = await parent.has_one(Child, "code", "parent_code", is_object_id=False)
+children = await parent.has_many(Child, "code", "parent_code", is_object_id=False)
+```
+
+For batched lookups targeting MongoDB's `_id` field, valid ObjectId strings are still normalized by the batch loader.
 When you expose relationships as methods, use `TYPE_CHECKING` imports (as above) to keep type hints without triggering runtime import cycles.
 
 ## Indexes

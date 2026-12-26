@@ -825,24 +825,33 @@ class Model:
         child_model: type[TRelated],
         parent_key: Optional[str] = None,
         child_key: Optional[str] = None,
+        *,
+        is_object_id: bool = True,
     ) -> Optional[TRelated]:
         parent_key = parent_key or '_id'
         child_key = child_key or self._default_relation_child_key(self.__class__)
-        if getattr(self, parent_key, None) is None:
+        value = getattr(self, parent_key, None)
+        if value is None:
             return None
 
-        return await ModelBatchCache.load(child_model, self._get_object_id(parent_key), key_field=child_key)
+        if is_object_id:
+            value = self._get_object_id(parent_key)
+        return await ModelBatchCache.load(child_model, value, key_field=child_key)
 
     async def has_many(
         self,
         child_model: type[TRelated],
         parent_key: Optional[str] = None,
         child_key: Optional[str] = None,
+        *,
+        is_object_id: bool = True,
     ) -> list[TRelated]:
-        child_model = child_model
         parent_key = parent_key or '_id'
         child_key = child_key or self._default_relation_child_key(self.__class__)
-        if getattr(self, parent_key, None) is None:
+        value = getattr(self, parent_key, None)
+        if value is None:
             return []
 
-        return await child_model.find({child_key: self._get_object_id(parent_key)}, sort=[("_id", -1)])
+        if is_object_id:
+            value = self._get_object_id(parent_key)
+        return await child_model.find({child_key: value}, sort=[("_id", -1)])
