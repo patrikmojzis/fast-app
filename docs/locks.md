@@ -9,6 +9,8 @@ Use Redis locks when only one instance of a task should run at a time (pollers, 
 
 Lock acquisition uses Redis `SET key token NX EX ttl` and release is token-safe with Lua, so one worker does not release another worker's lock.
 
+Check `lock.acquired` before starting work. It records the acquisition result. FastApp does not renew the lock or stop the job when `ttl_s` expires. If the job outlives its lease, another worker can start while the first is still running. Choose a TTL that covers the expected runtime.
+
 ## Redis URL resolution
 
 If you do not pass `redis_url`, FastApp resolves in this order:
@@ -19,7 +21,7 @@ If you do not pass `redis_url`, FastApp resolves in this order:
 
 If none are set, `redis_lock(...)` raises a `RuntimeError` requiring explicit configuration.
 
-If you pass `redis_client`, that client is used directly.
+If you pass `redis_client`, you own its lifetime. FastApp closes only clients it creates.
 
 ## Basic example
 
@@ -61,7 +63,10 @@ from fast_app.core import redis_lock
 
 redis_client = aioredis.Redis.from_url("redis://localhost:6379/11", decode_responses=True)
 
-async with redis_lock("my:job:lock", ttl_s=30, redis_client=redis_client) as lock:
-    if lock.acquired:
-        await do_work()
+try:
+    async with redis_lock("my:job:lock", ttl_s=30, redis_client=redis_client) as lock:
+        if lock.acquired:
+            await do_work()
+finally:
+    await redis_client.aclose()
 ```
