@@ -83,8 +83,9 @@ class Model:
 
         is_from_db = '_id' in kwargs and kwargs['_id'] is not None
 
+        fields = self.model_fields()
         for key, value in kwargs.items():
-            if key in self.model_fields().keys():
+            if key in fields:
                 if is_from_db:
                     super().__setattr__(key, value)
                 else:
@@ -766,7 +767,7 @@ class Model:
             if key in type(self).immutable_fields:
                 # Equal assignments must not start tracking a mutable value.
                 return
-        if key in self.model_fields().keys():
+        if key in self.model_fields():
             self._remember_original_value(key)
 
         super().__setattr__(key, value)
