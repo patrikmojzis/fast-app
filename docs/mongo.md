@@ -190,7 +190,9 @@ If the report prints an index candidate, that means:
 
 - the shape repeated
 - the heuristics think the query is still wasteful enough to be worth attention
-- the candidate is not already covered by an existing index prefix
+- the tool did not find a matching prefix in a visible, non-partial, non-sparse index with ordinary ascending or descending keys
+
+Review existing index options before creating a new index. The planner ignores hidden indexes. Partial, sparse and specialized indexes may still help particular queries, but a list of field names alone cannot prove coverage.
 
 If the report prints an `Existing index notes` row, that means:
 
