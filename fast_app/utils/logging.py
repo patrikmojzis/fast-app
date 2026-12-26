@@ -5,6 +5,7 @@ from pathlib import Path
 
 _logging_configured = False
 _log_file_path: Path | None = None
+_file_handler: logging.FileHandler | None = None
 
 def setup_logging(log_file_name: str | None = None):
     """
@@ -18,7 +19,7 @@ def setup_logging(log_file_name: str | None = None):
     - DEBUG
     - NOTSET
     """
-    global _logging_configured, _log_file_path
+    global _logging_configured, _log_file_path, _file_handler
     
     # Get the project root directory using the current working directory
     project_root = Path.cwd()
@@ -37,13 +38,14 @@ def setup_logging(log_file_name: str | None = None):
     root_logger = logging.getLogger()
     root_logger.setLevel(os.getenv('LOG_LEVEL', 'DEBUG').upper())
     
-    # Clear any existing handlers to avoid duplicates
-    root_logger.handlers.clear()
-    
-    # Create file handler
+    # Open the replacement before detaching the active handlers.
     file_handler = logging.FileHandler(str(log_file), mode='a')
     file_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
     file_handler.setFormatter(file_formatter)
+    root_logger.handlers.clear()
+    if _file_handler is not None:
+        _file_handler.close()
+    _file_handler = file_handler
     root_logger.addHandler(file_handler)
     
     # Add console handler for debug environment
