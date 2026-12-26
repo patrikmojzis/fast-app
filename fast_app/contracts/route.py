@@ -96,7 +96,8 @@ class Route(BaseModel):
             if handler is None or not callable(handler):
                 controller_name = getattr(controller, "__name__", controller.__class__.__name__)
                 raise AttributeError(
-                    f"Controller '{controller_name}' is missing callable '{attribute_name}' for resource action '{methods}'."
+                    f"Controller '{controller_name}' is missing callable '{attribute_name}' "
+                    f"for resource action '{action}' ({', '.join(methods)})."
                 )
 
             route_path = "" if not needs_identifier else f"/<{param_name}>"
