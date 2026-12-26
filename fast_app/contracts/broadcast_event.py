@@ -1,6 +1,8 @@
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Any, Optional, Union
 
+from pydantic import BaseModel
+
 from fast_app.utils.serialisation import pascal_case_to_snake_case, serialise
 from fast_app.contracts.event import Event
 
@@ -27,7 +29,9 @@ class BroadcastEvent(Event):
         """
         return True
 
-    async def broadcast_as(self) -> Optional[Union[dict, list, str, int, float, bool, 'Resource']]:
+    async def broadcast_as(
+        self,
+    ) -> Optional[Union[dict, list, str, int, float, bool, BaseModel, 'Resource']]:
         """
         Modify how the event is broadcasted.
         """
