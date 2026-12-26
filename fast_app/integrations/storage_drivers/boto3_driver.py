@@ -65,7 +65,7 @@ class Boto3Driver(StorageDriver):
         key = self._key(path)
         extra_args = dict(extra_args or {})
         content_type = get_mime_type(path)
-        if content_type:
+        if content_type and not extra_args.get("ContentType"):
             extra_args["ContentType"] = content_type
 
         if isinstance(content, str):
