@@ -279,6 +279,9 @@ def get_query(schema: type[BaseModel]) -> dict:
     - Leave type coercion to Pydantic in the subsequent validation step.
     """
     args = request.args
+    if not args:
+        return {}
+
     query_data: dict = {}
     for field_spec in _get_query_field_specs(schema):
         name = field_spec.name
