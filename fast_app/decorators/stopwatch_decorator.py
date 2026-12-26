@@ -1,11 +1,27 @@
 import inspect
 from functools import wraps
-from typing import Any
+from logging import Logger
+from typing import Any, Callable, ParamSpec, TypeVar, overload
 
 from fast_app.core.stopwatch import Stopwatch
 
+P = ParamSpec("P")
+R = TypeVar("R")
 
-def stopwatch(func=None, *, logger=None):
+
+@overload
+def stopwatch(func: Callable[P, R], *, logger: Logger | None = None) -> Callable[P, R]: ...
+
+
+@overload
+def stopwatch(
+    func: None = None, *, logger: Logger | None = None
+) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
+
+
+def stopwatch(
+    func: Callable[..., Any] | None = None, *, logger: Logger | None = None
+) -> Callable[..., Any]:
     """
     Decorator that times the execution of a sync or async function using the Stopwatch class.
     
@@ -43,7 +59,4 @@ def stopwatch(func=None, *, logger=None):
         return wrapper
 
     # Handle both @stopwatch and @stopwatch() syntax
-    if func is None:
-        return decorator
-    else:
-        return decorator(func)
+    return decorator if func is None else decorator(func)
