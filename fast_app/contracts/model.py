@@ -778,7 +778,7 @@ class Model:
 
     @classmethod
     async def query_modifier(
-        cls, query: builtins.dict, function_name: str = None, model_name: str = None
+        cls, query: builtins.dict, function_name: str | None = None, model_name: str | None = None
     ) -> builtins.dict:
         return query
     
