@@ -1,6 +1,10 @@
 """Pytest configuration and shared fixtures for FastApp tests."""
 
+import os
+from collections.abc import AsyncIterator
+
 import pytest
+import pytest_asyncio
 
 
 @pytest.fixture(autouse=True)
@@ -26,3 +30,18 @@ def mock_database():
 
 # Configure pytest-asyncio
 pytest_plugins = ['pytest_asyncio']
+
+
+@pytest_asyncio.fixture
+async def mongo_test_env(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
+    """Close the client on the same event loop that opened it."""
+    from fast_app.database.mongo import clear
+
+    uri = os.getenv("FAST_APP_TEST_MONGO_URI", "mongodb://localhost:27017")
+    monkeypatch.setenv("MONGO_URI", uri)
+    monkeypatch.setenv("TEST_ENV", "1")
+    await clear()
+    try:
+        yield
+    finally:
+        await clear()

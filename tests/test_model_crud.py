@@ -1,8 +1,9 @@
-import os
 import pytest
 
 from fast_app import Model
-from fast_app.database.mongo import clear, get_db
+from fast_app.database.mongo import get_db
+
+pytestmark = pytest.mark.usefixtures("mongo_test_env")
 
 
 class Product(Model):
@@ -10,12 +11,11 @@ class Product(Model):
 
 
 @pytest.mark.asyncio
-async def test_model_create_and_find():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_model_test"
+async def test_model_create_and_find(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_model_test")
 
-    await clear()
     db = await get_db()
     await db.drop_collection("product")
 

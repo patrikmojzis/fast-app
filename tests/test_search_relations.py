@@ -1,11 +1,12 @@
-import os
 from typing import Optional
 
 import pytest
 from bson import ObjectId
 
 from fast_app import Model
-from fast_app.database.mongo import clear, get_db
+from fast_app.database.mongo import get_db
+
+pytestmark = pytest.mark.usefixtures("mongo_test_env")
 
 
 class Lead(Model):
@@ -26,12 +27,11 @@ class Order(Model):
 
 
 @pytest.mark.asyncio
-async def test_search_relations_finds_orders_by_related_lead():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_search_relations_test"
+async def test_search_relations_finds_orders_by_related_lead(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_search_relations_test")
 
-    await clear()
     db = await get_db()
     await db.drop_collection("lead")
     await db.drop_collection("order")
@@ -50,12 +50,11 @@ async def test_search_relations_finds_orders_by_related_lead():
 
 
 @pytest.mark.asyncio
-async def test_search_relations_respects_base_filter():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_search_relations_test"
+async def test_search_relations_respects_base_filter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_search_relations_test")
 
-    await clear()
     db = await get_db()
     await db.drop_collection("lead")
     await db.drop_collection("order")

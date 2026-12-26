@@ -1,8 +1,9 @@
-import os
 import pytest
 
 from fast_app import Model
-from fast_app.database.mongo import clear, get_db
+from fast_app.database.mongo import get_db
+
+pytestmark = pytest.mark.usefixtures("mongo_test_env")
 
 
 class CachedItem(Model):
@@ -10,14 +11,13 @@ class CachedItem(Model):
 
 
 @pytest.mark.asyncio
-async def test_find_returns_updated_data_within_cache_window():
+async def test_find_returns_updated_data_within_cache_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Use real Mongo and ensure a clean DB/collection
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_cache_invalidation_test"
-    os.environ["DB_CACHE_EXPIRE_IN_S"] = "3"  # within-window behavior
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_cache_invalidation_test")
+    monkeypatch.setenv("DB_CACHE_EXPIRE_IN_S", "3")
 
-    await clear()
     db = await get_db()
     await db.drop_collection(CachedItem.collection_name())
 
@@ -38,14 +38,13 @@ async def test_find_returns_updated_data_within_cache_window():
 
 
 @pytest.mark.asyncio
-async def test_two_rapid_sequential_updates_are_observed():
+async def test_two_rapid_sequential_updates_are_observed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Use real Mongo and ensure a clean DB/collection
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_cache_invalidation_test"
-    os.environ["DB_CACHE_EXPIRE_IN_S"] = "3"
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_cache_invalidation_test")
+    monkeypatch.setenv("DB_CACHE_EXPIRE_IN_S", "3")
 
-    await clear()
     db = await get_db()
     await db.drop_collection(CachedItem.collection_name())
 
@@ -66,13 +65,12 @@ async def test_two_rapid_sequential_updates_are_observed():
 
 
 @pytest.mark.asyncio
-async def test_delete_many_invalidates_cached_reads_within_cache_window():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_cache_invalidation_test"
-    os.environ["DB_CACHE_EXPIRE_IN_S"] = "3"
+async def test_delete_many_invalidates_cached_reads_within_cache_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_cache_invalidation_test")
+    monkeypatch.setenv("DB_CACHE_EXPIRE_IN_S", "3")
 
-    await clear()
     db = await get_db()
     await db.drop_collection(CachedItem.collection_name())
 

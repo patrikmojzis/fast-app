@@ -1,10 +1,11 @@
-import os
 import pytest
 from quart import Quart, jsonify
 
 from fast_app import Route, Model, Schema
 from fast_app.utils.routing_utils import register_routes
-from fast_app.database.mongo import clear, get_db
+from fast_app.database.mongo import get_db
+
+pytestmark = pytest.mark.usefixtures("mongo_test_env")
 
 
 class Chat(Model):
@@ -37,12 +38,11 @@ async def message_with_id_only(chat_id: str):
 
 
 @pytest.mark.asyncio
-async def test_model_binding_and_schema_injection():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_model_binding_test"
+async def test_model_binding_and_schema_injection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_model_binding_test")
 
-    await clear()
     db = await get_db()
     await db.drop_collection("chat")
 

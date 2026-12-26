@@ -1,4 +1,3 @@
-import os
 import pytest
 from quart import Quart, jsonify, g
 from fast_validation import Schema
@@ -6,8 +5,10 @@ from fast_validation import Schema
 from fast_app import Route, Middleware, Model, validate_request
 from fast_app.utils.routing_utils import register_routes
 # database helpers
-from fast_app.database.mongo import clear, get_db
+from fast_app.database.mongo import get_db
 from bson import ObjectId
+
+pytestmark = pytest.mark.usefixtures("mongo_test_env")
 
 
 class Item(Model):
@@ -35,12 +36,11 @@ async def ping():
 
 
 @pytest.mark.asyncio
-async def test_routing_middleware_model_flow():
-    os.environ["MONGO_URI"] = "mongodb://localhost:27017"
-    os.environ["TEST_ENV"] = "1"
-    os.environ["TEST_DB_NAME"] = "fast_app_feature_test"
+async def test_routing_middleware_model_flow(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_DB_NAME", "fast_app_feature_test")
 
-    await clear()
     db = await get_db()
     await db.drop_collection("item")
 
