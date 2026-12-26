@@ -60,7 +60,14 @@ class QueryBuilder(Generic[TModel]):
         
     def sort(self, *args: Any) -> Self:
         """Set sort options"""
-        self.sort_options = args
+        if len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], int):
+            self.sort_options = (args,)
+        elif len(args) == 1 and isinstance(args[0], list) and all(
+            isinstance(pair, (list, tuple)) for pair in args[0]
+        ):
+            self.sort_options = tuple(args[0])
+        else:
+            self.sort_options = args
         return self
     
     async def _apply_pending_coroutines(self) -> None:
