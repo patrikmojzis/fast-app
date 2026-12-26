@@ -153,7 +153,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         related: str | type["Model"],
         overrides: Optional[dict[str, Any]] = None,
         *,
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"] = None,
+        factory: type[Factory[Any]] | Factory[Any] | None = None,
         foreign_key: Optional[str] = None,
     ) -> Factory[TModel]:
         """Return a cloned factory that will create the related model."""
@@ -177,7 +177,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         related: str | type["Model"],
         overrides: dict[str, Any],
         *,
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"],
+        factory: type[Factory[Any]] | Factory[Any] | None,
         foreign_key: Optional[str],
     ) -> RelationSpec:
         related_model = self._resolve_related_model(related)
@@ -209,7 +209,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
     def _resolve_factory_cls(
         self,
         model: type["Model"],
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"],
+        factory: type[Factory[Any]] | Factory[Any] | None,
     ) -> type["Factory[Any]"]:
         if factory is not None:
             if isinstance(factory, type) and issubclass(factory, Factory):
