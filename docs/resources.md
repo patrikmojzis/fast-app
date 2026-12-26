@@ -7,10 +7,10 @@ Resources transform models into API-friendly payloads. They give you a dedicated
 Use the CLI to scaffold a new resource:
 
 ```bash
-fast-app make resource Stock
+fast-app make resource StockResource
 ```
 
-The generator creates `app/http_files/resources/stock_resource.py` with a class stub inheriting from `fast_app.contracts.resource.Resource` (or your local `ResourceBase`).
+The generator creates `StockResource` in `app/http_files/resources/stock_resource.py`. The generated `StockController` imports this class. Its `to_dict` method starts with `return data.dict()`. Replace that line to choose which fields to expose.
 
 ## Implementing `to_dict`
 
