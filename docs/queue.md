@@ -6,7 +6,7 @@ FastApp's queue abstraction lets you defer work to background processes. Use it 
 
 The queue supports two execution modes controlled by the `QUEUE_DRIVER` environment variable:
 
-- **sync** (default) — executes the function immediately in-process. Useful for development or small deployments where background workers aren't needed.
+- **sync** (default) — calls the function in the current process. Synchronous work runs inline. If the call returns a coroutine, FastApp schedules it on the current event loop. Call and await the function directly when you need its result before continuing.
 - **async_farm** — enqueues jobs to RabbitMQ and executes them on worker processes managed by the async farm supervisor.
 
 ```bash
