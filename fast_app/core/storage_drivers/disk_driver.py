@@ -46,16 +46,18 @@ class DiskDriver(StorageDriver):
     async def put(self, path: str, content: Union[str, bytes, IO], **kwargs) -> str:
         secure = self._secure(path)
         file_path = self._full(secure)
-        file_path.parent.mkdir(parents=True, exist_ok=True)
 
-        if isinstance(content, str):
-            file_path.write_text(content, encoding="utf-8")
-        elif isinstance(content, bytes):
-            file_path.write_bytes(content)
-        else:
-            with open(file_path, "wb") as f:
-                shutil.copyfileobj(content, f)
+        def write() -> None:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(content, str):
+                file_path.write_text(content, encoding="utf-8")
+            elif isinstance(content, bytes):
+                file_path.write_bytes(content)
+            else:
+                with file_path.open("wb") as f:
+                    shutil.copyfileobj(content, f)
 
+        await asyncio.to_thread(write)
         return secure
 
     async def delete(self, path: Union[str, List[str]]) -> bool:
