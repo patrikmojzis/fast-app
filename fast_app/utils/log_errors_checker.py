@@ -59,7 +59,7 @@ class LogErrorsChecker:
                 return []
             
         # Read the entire log file
-        with open(self.log_file_path, 'r', encoding='utf-8') as f:
+        with open(self.log_file_path, encoding="utf-8", errors="replace") as f:
             content = f.read()
             
         if not content.strip():
