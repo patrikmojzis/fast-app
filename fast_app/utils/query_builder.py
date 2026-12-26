@@ -72,6 +72,9 @@ class QueryBuilder(Generic[TModel]):
     
     # This allows extending with custom scopes
     def __getattr__(self, name: str) -> Callable[..., "QueryBuilder[TModel]"]:
+        # copy probes a new instance before restoring its state.
+        if name == "model_class":
+            raise AttributeError(name)
         if hasattr(self.model_class, f"scope_{name}"):
             scope_method = getattr(self.model_class, f"scope_{name}")
             
