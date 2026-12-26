@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Generic, Optional, TypeVar, TYPE_CHECKING
+from typing import Any, Callable, Dict, Generic, Optional, TypeVar
 
 from bson import ObjectId
 
@@ -11,14 +11,12 @@ try:  # pragma: no cover - import guard for optional faker dependency
 except ModuleNotFoundError:  # pragma: no cover
     _Faker = None  # type: ignore
 
+from fast_app import contracts
 from fast_app.utils.datetime_utils import now
 from fast_app.utils.model_resolver import resolve_model_from_name
 
-if TYPE_CHECKING:  # pragma: no cover
-    from fast_app.contracts.model import Model
 
-
-TModel = TypeVar("TModel", bound="Model")
+TModel = TypeVar("TModel", bound="contracts.Model")
 
 
 class FactoryAttribute:
@@ -97,7 +95,7 @@ class FunctionAttribute(FactoryAttribute):
 class RelationSpec:
     """Configuration describing a related model to create alongside the parent."""
 
-    model: type["Model"]
+    model: type[contracts.Model]
     factory_cls: type["Factory[Any]"]
     overrides: dict[str, Any]
     foreign_key: str
@@ -150,10 +148,10 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
 
     def with_related(
         self,
-        related: str | type["Model"],
+        related: str | type[contracts.Model],
         overrides: Optional[dict[str, Any]] = None,
         *,
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"] = None,
+        factory: type[Factory[Any]] | Factory[Any] | None = None,
         foreign_key: Optional[str] = None,
     ) -> Factory[TModel]:
         """Return a cloned factory that will create the related model."""
@@ -174,10 +172,10 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
 
     def _build_relation_spec(
         self,
-        related: str | type["Model"],
+        related: str | type[contracts.Model],
         overrides: dict[str, Any],
         *,
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"],
+        factory: type[Factory[Any]] | Factory[Any] | None,
         foreign_key: Optional[str],
     ) -> RelationSpec:
         related_model = self._resolve_related_model(related)
@@ -190,7 +188,7 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
             foreign_key=fk_field,
         )
 
-    def _resolve_related_model(self, related: str | type["Model"]) -> type["Model"]:
+    def _resolve_related_model(self, related: str | type[contracts.Model]) -> type[contracts.Model]:
         ModelBase = self._get_model_base()
         if isinstance(related, type) and issubclass(related, ModelBase):
             return related
@@ -203,13 +201,13 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         from fast_app.contracts.model import Model  # local import to avoid cycles
         return Model
 
-    def _resolve_model_from_name(self, name: str, base: type) -> type["Model"]:
+    def _resolve_model_from_name(self, name: str, base: type) -> type[contracts.Model]:
         return resolve_model_from_name(name, base=base, module_hint=self._model.__module__)
 
     def _resolve_factory_cls(
         self,
-        model: type["Model"],
-        factory: Optional[type["Factory[Any]"] | "Factory[Any]"],
+        model: type[contracts.Model],
+        factory: type[Factory[Any]] | Factory[Any] | None,
     ) -> type["Factory[Any]"]:
         if factory is not None:
             if isinstance(factory, type) and issubclass(factory, Factory):
