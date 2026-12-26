@@ -96,6 +96,11 @@ class MakeCommand(CommandBase):
             print(f"❌ {exc}")
             return
         dest_file = dest_dir / f"{file_name}.py"
+        try:
+            compile(content, str(dest_file), "exec")
+        except SyntaxError as exc:
+            self._fail(f"Cannot generate {file_type} {args.name}: {exc.msg}")
+            return
         
         dest_file.parent.mkdir(parents=True, exist_ok=True)
         try:
