@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from bson import BSON
 
 from fast_app import ASC, DESC, Index, Model
 from fast_app.utils.index_manager import (
@@ -179,3 +180,29 @@ async def test_build_index_sync_plan_raises_on_conflicting_index_definitions() -
 
     with pytest.raises(ValueError, match="Conflicting index definitions"):
         await build_index_sync_plan(db, [SharedOne, SharedTwo])
+
+
+@pytest.mark.asyncio
+async def test_partial_index_filter_survives_bson_array_conversion() -> None:
+    class Ticket(Model):
+        indexes = [
+            Index(
+                keys=[("status", ASC)],
+                name="open_tickets",
+                partial_filter_expression={"status": {"$in": ("new", "open")}},
+            )
+        ]
+
+    options = Ticket.indexes[0].mongo_options()
+    stored = BSON.encode({"key": {"status": ASC}, **options}).decode()
+    db = FakeDb({"ticket": FakeCollection([stored])})
+
+    plan = await build_index_sync_plan(db, [Ticket])
+    assert plan.collections[0].unchanged == ["open_tickets"]
+    await apply_index_sync_plan(db, plan)
+    assert db["ticket"].dropped == []
+    assert db["ticket"].created == []
+
+    stored["partialFilterExpression"]["status"]["$in"].append("pending")
+    changed = await build_index_sync_plan(db, [Ticket])
+    assert get_plan_totals(changed).changed == 1
