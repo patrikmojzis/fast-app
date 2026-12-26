@@ -1,4 +1,5 @@
 import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -32,6 +33,15 @@ def configure_env(env_file_name: Optional[str] = None) -> None:
         print("For specific environment, create .env.<environment> file.")
 
 
+def has_app_config() -> bool:
+    try:
+        return importlib.util.find_spec("app.app_config") is not None
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("app", "app.app_config"):
+            logging.getLogger(__name__).warning("Could not locate app.app_config: %s", exc)
+        return False
+
+
 def configure_env_from_app_config() -> None:
     """
     Configure environment files the same way FastApp boot does, without running full boot.
@@ -42,12 +52,7 @@ def configure_env_from_app_config() -> None:
     """
     configure_env()
 
-    try:
-        spec = importlib.util.find_spec("app.app_config")
-    except ModuleNotFoundError:
-        return
-
-    if spec is None:
+    if not has_app_config():
         return
 
     config_module = importlib.import_module("app.app_config")
