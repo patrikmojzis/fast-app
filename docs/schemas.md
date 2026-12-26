@@ -55,6 +55,16 @@ When I need quick coercion helpers, `fast_app.core.pydantic_types` ships a handf
 - `HexColorField`: Accepts three or six ASCII hex digits with an optional `#` and returns the color with a `#` prefix.
 - `ShortStr`: Strips whitespace and constrains length to 1–255 characters.
 
+The same timestamp can land on two calendar days. For `2026-03-06T00:30:00+02:00` the fields produce these JSON values.
+
+| Field | JSON value | Use when |
+| --- | --- | --- |
+| `DateField` | `2026-03-06` | The calendar date as entered matters |
+| `DateTimeField` | `2026-03-06T00:30:00+02:00` | The timestamp should retain its offset |
+| `MongoDateField` | `2026-03-05T22:30:00+00:00` | The instant should be converted to UTC |
+
+For a datetime without an offset, `DateTimeField` leaves it naive and `MongoDateField` assumes UTC.
+
 ```python
 from fast_app.core.pydantic_types import (
     ObjectIdField,
