@@ -50,39 +50,35 @@ def deprecated(reason=None):
         if isinstance(obj, type):
             # It's a class
             return _deprecate_class(obj, message)
-        elif inspect.iscoroutinefunction(obj):
-            # It's an async function - use typing_extensions.deprecated for type checking
-            deprecated_func = typing_deprecated(reason or "This function is deprecated")(obj)
-            
-            # Also add runtime warning
+        name = getattr(obj, "__name__", type(obj).__name__)
+        mark = typing_deprecated(reason or "This function is deprecated", category=None)
+        try:
+            mark(obj)
+        except AttributeError:
+            # Slotted callables and bound methods can only carry metadata on the wrapper.
+            pass
+
+        if inspect.iscoroutinefunction(obj) or inspect.iscoroutinefunction(getattr(obj, "__call__", None)):
             @functools.wraps(obj)
             async def async_wrapper(*args, **kwargs):
                 warnings.warn(
-                    f"Call to deprecated function {obj.__name__}.{message}",
+                    f"Call to deprecated function {name}.{message}",
                     category=DeprecationWarning,
                     stacklevel=2
                 )
                 return await obj(*args, **kwargs)
 
-            # Replace the deprecated function with our wrapper that has both type checking and runtime warnings
-            async_wrapper.__deprecated__ = deprecated_func.__deprecated__
-            return async_wrapper
-        else:
-            # It's a regular function - use typing_extensions.deprecated for type checking
-            deprecated_func = typing_deprecated(reason or "This function is deprecated")(obj)
-            
-            # Also add runtime warning
-            @functools.wraps(obj)
-            def wrapper(*args, **kwargs):
-                warnings.warn(
-                    f"Call to deprecated function {obj.__name__}.{message}",
-                    category=DeprecationWarning,
-                    stacklevel=2
-                )
-                return obj(*args, **kwargs)
+            return mark(async_wrapper)
 
-            # Replace the deprecated function with our wrapper that has both type checking and runtime warnings
-            wrapper.__deprecated__ = deprecated_func.__deprecated__
-            return wrapper
+        @functools.wraps(obj)
+        def wrapper(*args, **kwargs):
+            warnings.warn(
+                f"Call to deprecated function {name}.{message}",
+                category=DeprecationWarning,
+                stacklevel=2
+            )
+            return obj(*args, **kwargs)
+
+        return mark(wrapper)
 
     return decorator
