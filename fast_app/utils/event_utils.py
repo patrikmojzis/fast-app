@@ -31,7 +31,7 @@ def get_event_listeners(event: 'Event') -> Tuple[Optional[List[Type['EventListen
         logging.warning(f"📭 No listeners registered for {event_name}")
         return None, event_name
         
-    return listeners, event_name
+    return list(listeners), event_name
 
 
 async def process_event_listener(listener_class: Type['EventListener'], event_instance: 'Event') -> None:
