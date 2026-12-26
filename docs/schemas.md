@@ -33,8 +33,15 @@ Schemas inherit from `fast_validation.Schema`, a Pydantic `BaseModel` with sensi
 
 Reference the Pydantic documentation for exhaustive options: [docs.pydantic.dev](https://docs.pydantic.dev/latest/).
 
+This example uses `EmailStr`. Install [Pydantic’s email extra](https://docs.pydantic.dev/latest/install/) with `pip install 'pydantic[email]'` if you need email validation.
+
 ```python
+from typing import Literal
+
 from pydantic import Field, EmailStr, constr
+
+from fast_app import Schema
+
 
 class InviteSchema(Schema):
     email: EmailStr
@@ -50,12 +57,13 @@ When I need quick coercion helpers, `fast_app.core.pydantic_types` ships a handf
 - `DateField`: Parses ISO strings into Python `date`, serialising back to ISO date format.
 - `MongoDateField`: Accepts ISO dates or datetimes and normalises them into UTC `datetime` values, useful when persisting date-like values through MongoDB. Values that fall outside Python’s datetime range after conversion to UTC fail validation.
 - `DateTimeField`: Parses ISO datetime strings (including `Z`) and numeric Unix timestamps in seconds, serialising back to ISO format. Timestamps outside the supported range fail validation.
-- `IntFromStrField`: Coerces numeric strings and exact floats to integers, rejecting booleans and fractional floats.
+- `IntFromStrField`: Removes whitespace before parsing integer strings, so `"1 000"` becomes `1000`. Accepts whole numbers such as `2.0` and rejects booleans and fractional floats.
 - `JSONField`: Allows raw dict/list input or JSON strings and returns Python objects.
 - `HexColorField`: Accepts three or six ASCII hex digits with an optional `#` and returns the color with a `#` prefix.
 - `ShortStr`: Strips whitespace and constrains length to 1–255 characters.
 
 ```python
+from fast_app import Schema
 from fast_app.core.pydantic_types import (
     ObjectIdField,
     DateField,
