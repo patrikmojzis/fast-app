@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock, create_autospec
 
@@ -35,3 +36,22 @@ def test_stopping_refresh_stops_the_textual_timer() -> None:
 
     timer.stop.assert_called_once_with()
     assert view._refresh_timer is None
+
+
+@pytest.mark.asyncio
+async def test_task_view_keeps_valid_rows_around_a_malformed_entry() -> None:
+    supervisor = AsyncFarmSupervisor(verbose=False)
+    supervisor.tasks_snapshots = json.loads(
+        '{"one": [{"func_path": "first", "started_at": 1}],'
+        ' "two": [null, {"func_path": "second", "started_at": 2}]}'
+    )
+    view = SupervisorTUI(supervisor)
+    view._table = Mock()
+
+    await view._render_tasks_snapshot()
+
+    assert view._current_tasks == [
+        {"func_path": "second", "started_at": 2, "worker_id": "two"},
+        {"func_path": "first", "started_at": 1, "worker_id": "one"},
+    ]
+    assert "worker_id" not in supervisor.tasks_snapshots["one"][0]
