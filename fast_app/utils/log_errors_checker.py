@@ -32,7 +32,7 @@ class LogErrorsChecker:
                 project_root = Path(os.getcwd())
                 self.log_file_path = project_root / "log" / "app.log"
 
-    def parse_timestamp(self, timestamp_str: str) -> datetime:
+    def parse_timestamp(self, timestamp_str: str) -> datetime | None:
         """Parse timestamp from log entry"""
         try:
             # Format: "2025-07-19 07:32:26,112"
@@ -44,13 +44,14 @@ class LogErrorsChecker:
             return None
     
     def is_recent_entry(self, timestamp_str: str) -> bool:
-        """Check if log entry is from the last 5 minutes"""
+        """Check whether a local log timestamp falls within the configured window."""
         entry_time = self.parse_timestamp(timestamp_str)
         if entry_time is None:
             return False
             
         cutoff_time = now() - timedelta(minutes=self.check_minutes)
-        return entry_time >= cutoff_time
+        # The file handler writes local time without a UTC offset.
+        return entry_time.astimezone() >= cutoff_time
     
     def get_error_entries(self) -> List[LogErrorEntry]:
         """Parse log content and extract ERROR/CRITICAL entries from last `self.check_minutes` minutes"""
