@@ -136,7 +136,9 @@ class SeedCommand(CommandBase):
 
     def _run_contract(self, contract: Seeder, seeder_name: str) -> None:
         async def _run() -> Any:
-            contract.boot()
+            setup = contract.boot()
+            if inspect.isawaitable(setup):
+                await setup
             return await contract.seed()
         try:
             asyncio.run(_run())
