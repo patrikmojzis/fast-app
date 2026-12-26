@@ -213,6 +213,17 @@ await User.update_many({"active": False}, {"$set": {"active": True}})
 
 Use `touch()` to bump the `updated_at` timestamp without modifying other fields.
 
+### Editing lists and dictionaries
+
+On a freshly loaded model, `note.labels.append("ready")` changes the list in memory without assigning the field. A subsequent `save()` can skip the change. Build a replacement **before** editing the original so FastApp can compare both values.
+
+```python
+note.labels = [*note.labels, "ready"]
+await note.update({"settings": {**note.settings, "color": "blue"}})
+```
+
+This saves both fields in one write. For nested edits, copy each container along the path you change. If other writers can edit the same field, consider [atomic update expressions](#atomic-update-expressions) to compute the new value from the stored document.
+
 ### Fields that stay fixed after creation
 
 Use `immutable_fields` for values a caller may supply on creation but cannot
