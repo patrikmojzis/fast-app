@@ -30,12 +30,15 @@ from bson import ObjectId
 from pydantic import PlainSerializer, StringConstraints, WithJsonSchema
 from pydantic.functional_validators import BeforeValidator
 
+from fast_app.utils.serialisation import parse_object_id
+
 
 def _coerce_object_id(value: object) -> Optional[ObjectId]:
     if value is None or isinstance(value, ObjectId):
-        return value  # type: ignore[return-value]
-    if isinstance(value, str) and ObjectId.is_valid(value):
-        return ObjectId(value)
+        return value
+    parsed = parse_object_id(value)
+    if parsed is not None:
+        return parsed
     raise ValueError("Invalid ObjectId (expected 24-character hex string).")
 
 

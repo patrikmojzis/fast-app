@@ -17,7 +17,9 @@ from typing import (
     TypeVar,
 )
 
-from bson import ObjectId
+from bson import ObjectId as ObjectId
+
+from fast_app.utils.serialisation import parse_object_id
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model
@@ -63,8 +65,8 @@ class _KeyedBatchLoader(Generic[TModel]):
         self._dirty: Set[Any] = set()
 
     def _normalize_key(self, key: Any) -> Any:
-        if self._key_field == "_id" and isinstance(key, str) and ObjectId.is_valid(key):
-            return ObjectId(key)
+        if self._key_field == "_id" and isinstance(key, str):
+            return parse_object_id(key) or key
         return key
 
     async def load(self, key: Any) -> Optional[TModel]:

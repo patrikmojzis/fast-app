@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Any, TYPE_CHECKING
 
 from bson import ObjectId
+from bson.errors import InvalidId
 
 if TYPE_CHECKING:
     from fast_app.application import Application
@@ -35,6 +36,14 @@ def serialise(val):
 
     return val
 
+
+def parse_object_id(value: object) -> ObjectId | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return ObjectId(value)
+    except (InvalidId, TypeError):
+        return None
 
 
 def to_snake_case(value: str) -> str:

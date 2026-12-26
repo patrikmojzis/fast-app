@@ -3,12 +3,12 @@ from __future__ import annotations
 import inspect
 from typing import Any, Awaitable, Callable, Optional, Sequence, TYPE_CHECKING
 
-from bson import ObjectId
+from bson import ObjectId as ObjectId
 from fast_validation import ValidatorRule, ValidationRuleException
 from quart import has_request_context, request
 
 from fast_app.utils.model_resolver import resolve_model_from_field, resolve_model_reference
-from fast_app.utils.serialisation import pascal_case_to_snake_case
+from fast_app.utils.serialisation import parse_object_id, pascal_case_to_snake_case
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model as ModelBase
@@ -154,8 +154,8 @@ class UniqueValidatorRule(ValidatorRule):
         if isinstance(current_id, bytes):
             current_id = current_id.decode()
 
-        if self.current_id_key == "_id" and isinstance(current_id, str) and ObjectId.is_valid(current_id):
-            return ObjectId(current_id)
+        if self.current_id_key == "_id" and isinstance(current_id, str):
+            return parse_object_id(current_id) or current_id
 
         return current_id
 

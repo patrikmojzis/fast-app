@@ -8,7 +8,7 @@ from bson import ObjectId
 from fast_validation import ValidatorRule, ValidationRuleException
 
 from fast_app.utils.model_resolver import resolve_model_from_field, resolve_model_reference
-from fast_app.utils.serialisation import pascal_case_to_snake_case
+from fast_app.utils.serialisation import parse_object_id, pascal_case_to_snake_case
 
 if TYPE_CHECKING:
     from fast_app.contracts.model import Model as ModelBase
@@ -97,11 +97,10 @@ class ExistsValidatorRule(ValidatorRule):
 
         normalized_items: list[Any] = []
         for item in items:
-            if self.is_object_id:
-                if not isinstance(item, ObjectId):
-                    if not isinstance(item, str) or not ObjectId.is_valid(item):
-                        raise ValidationRuleException(f"[Exists] Invalid ObjectId at `{display}`.", loc=tuple(loc))
-                    item = ObjectId(item)
+            if self.is_object_id and not isinstance(item, ObjectId):
+                item = parse_object_id(item)
+                if item is None:
+                    raise ValidationRuleException(f"[Exists] Invalid ObjectId at `{display}`.", loc=tuple(loc))
             normalized_items.append(item)
 
         if self.is_object_id and len(normalized_items) > 1:
