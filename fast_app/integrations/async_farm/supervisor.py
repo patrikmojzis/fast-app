@@ -220,10 +220,10 @@ class AsyncFarmSupervisor:
 
     # ---------------- publishers ----------------
     async def publish_to_workers(self, payload: dict) -> None:
-        payload = json.dumps(payload).encode("utf-8")
+        encoded = json.dumps(payload).encode("utf-8")
         try:
             await self.supervisor_to_workers_exchange.publish(
-                aio_pika.Message(body=payload), 
+                aio_pika.Message(body=encoded),
                 routing_key=""
                 )
         except Exception as e:

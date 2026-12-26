@@ -174,10 +174,10 @@ class AsyncFarmWorker:
             logging.error("Error publishing to supervisor: control exchange not initialized")
             return
 
-        body = json.dumps(body).encode("utf-8")
+        encoded = json.dumps(body).encode("utf-8")
         try:
             await self.worker_to_supervisor_exchange.publish(
-                Message(body=body, delivery_mode=aio_pika.DeliveryMode.PERSISTENT),
+                Message(body=encoded, delivery_mode=aio_pika.DeliveryMode.PERSISTENT),
                 routing_key=f"supervisor.{self.supervisor_id}",
             )
         except Exception as e:
