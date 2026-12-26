@@ -267,15 +267,18 @@ class Factory(Generic[TModel], metaclass=FactoryMeta):
         if count <= 0:
             return []
 
+        allowed = {*self._fillable, "_id", "created_at", "updated_at"}
         documents: list[dict[str, Any]] = []
         for _ in range(count):
             payload = self.build_dict(**overrides)
             await self._apply_relations_async(payload, mode="seed")
-            allowed = {"_id", "created_at", "updated_at"}
-            doc = {k: v for k, v in payload.items() if k in self._fillable or k in allowed}
-            doc.setdefault("_id", ObjectId())
-            doc.setdefault("created_at", now())
-            doc.setdefault("updated_at", now())
+            doc = {k: v for k, v in payload.items() if k in allowed}
+            if "_id" not in doc:
+                doc["_id"] = ObjectId()
+            if "created_at" not in doc:
+                doc["created_at"] = now()
+            if "updated_at" not in doc:
+                doc["updated_at"] = now()
             documents.append(doc)
 
         await self._model.insert_many(documents)
