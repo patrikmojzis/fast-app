@@ -187,7 +187,7 @@ class AsyncFarmSupervisor:
     # ---------------- consumers ----------------
     async def on_control_message(self, message: aio_pika.IncomingMessage) -> None:
         payload = decode_message(message.body)
-        if not payload:
+        if not payload or not isinstance(payload.get("type"), str):
             return
         
         if payload.get("type") == "heartbeat":
@@ -202,6 +202,8 @@ class AsyncFarmSupervisor:
         elif payload.get("type") in {"success_task", "failure_task", "soft_timeout_task", "hard_timeout_task", "start_task"}:
             worker_id = payload.get("worker_id")
             task_payload = payload.get("task") or {}
+            if not isinstance(worker_id, str) or not isinstance(task_payload, dict):
+                return
             logs = task_payload.get("logs")
             func_path = task_payload.get("func_path")
             if worker_id and worker_id in self.workers:
