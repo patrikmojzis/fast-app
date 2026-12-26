@@ -271,6 +271,9 @@ class SupervisorTUI(App):  # type: ignore[misc]
                 self._log_heading.display = True
             await self._render_tasks_snapshot()
         else:
+            # Release the previous snapshot, including logs of departed workers.
+            self._current_tasks.clear()
+            self._rowkey_to_index.clear()
             # Resume workers view refresh
             if self._log_view:
                 self._log_view.display = False
