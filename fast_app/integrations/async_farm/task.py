@@ -7,6 +7,7 @@ import pickle
 import signal
 import time
 import logging
+from collections import deque
 from dataclasses import dataclass, field
 import sys
 from typing import Any, Callable, Optional, Set, Awaitable, List, Dict
@@ -134,8 +135,7 @@ class Task:
         self.on_done = on_done
 
         # In-memory capture buffer (bounded)
-        self._captured: List[Dict[str, Any]] = []
-        self._captured_max_entries: int = 500
+        self._capture_buffer: deque[Dict[str, Any]] = deque(maxlen=500)
 
         # Execution metadata
         self.started_at: Optional[float] = None
@@ -163,10 +163,12 @@ class Task:
         }
         if meta:
             entry.update(meta)
-        self._captured.append(entry)
-        if len(self._captured) > self._captured_max_entries:
-            # Drop oldest to keep memory bounded
-            self._captured = self._captured[-self._captured_max_entries :]
+        self._capture_buffer.append(entry)
+
+    @property
+    def _captured(self) -> List[Dict[str, Any]]:
+        # A worker thread may append more lines while the dashboard renders this snapshot.
+        return list(self._capture_buffer)
 
     def get_captured_text(self, max_chars: int = 1024000) -> str:
         parts: List[str] = []
