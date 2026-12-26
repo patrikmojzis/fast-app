@@ -69,7 +69,7 @@ class Application:
         return self._serialisers.copy()
 
     def get_serialiser_for_value(self, value: Any) -> Optional[Callable[[Any], Any]]:
-        """Find the most specific custom serialiser handling the provided value."""
+        """Return the first registered serialiser matching the value or a base class."""
         value_type = type(value)
         for serialiser_type, handler in self._serialisers.items():
             if issubclass(value_type, serialiser_type):
