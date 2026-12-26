@@ -101,6 +101,16 @@ def resolve_model_from_name(
     # Prefer already-loaded subclasses to avoid extra imports
     for cls in _iter_model_subclasses(model_base):
         if cls.__name__ == normalized:
+            # Mixin decorators can export a subclass under the original name.
+            module = sys.modules.get(cls.__module__)
+            exported = vars(module).get(normalized) if module is not None else None
+            if (
+                isinstance(exported, type)
+                and exported.__module__ == cls.__module__
+                and exported.__qualname__ == cls.__qualname__
+                and issubclass(exported, cls)
+            ):
+                return exported
             return cls
 
     candidates = _candidate_model_paths(name, normalized, module_hint=module_hint)
@@ -120,7 +130,7 @@ def resolve_model_from_name(
     ) from last_error
 
 
-def _iter_model_subclasses(base: type) -> Iterable[type]:
+def _iter_model_subclasses(base: type["ModelBase"]) -> Iterable[type["ModelBase"]]:
     for cls in base.__subclasses__():
         yield cls
         yield from _iter_model_subclasses(cls)
