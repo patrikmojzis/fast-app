@@ -11,7 +11,7 @@ from fast_app.utils.versioned_cache import bump_collection_version, bump_collect
 class DatabaseCacheFlusher(monitoring.CommandListener):
     """Flush DatabaseCache version on mutating MongoDB commands."""
 
-    def started(self, event) -> None:  # type: ignore[override]
+    def started(self, event: monitoring.CommandStartedEvent) -> None:
         if event.command_name in [
             "insert",
             "update",
@@ -42,10 +42,10 @@ class DatabaseCacheFlusher(monitoring.CommandListener):
                 except Exception:
                     pass
 
-    def succeeded(self, event) -> None:  # type: ignore[override]
+    def succeeded(self, event: monitoring.CommandSucceededEvent) -> None:
         pass
 
-    def failed(self, event) -> None:  # type: ignore[override]
+    def failed(self, event: monitoring.CommandFailedEvent) -> None:
         pass
 
 
