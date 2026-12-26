@@ -5,7 +5,6 @@ Supports both legacy functions and new contract-based seeders.
 
 import argparse
 import asyncio
-import importlib.util
 import inspect
 from pathlib import Path
 from types import ModuleType
@@ -76,14 +75,6 @@ class SeedCommand(CommandBase):
             "No seeder entry found. Provide a Seeder class with async seed(), "
             "a single local Seeder subclass, or legacy `seed()`/`run()`."
         )
-
-    def _load_module(self, path: Path) -> Optional[ModuleType]:
-        spec = importlib.util.spec_from_file_location(path.stem, path)
-        if spec is None or spec.loader is None:
-            return None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
 
     def _resolve_runner(
         self, module: ModuleType, seeder_name: str

@@ -2,9 +2,11 @@
 
 import argparse
 import importlib
+import importlib.util
 import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
+from types import ModuleType
 
 
 def _ensure_project_path_on_syspath(project_path: Path) -> None:
@@ -18,6 +20,23 @@ class CommandBase(ABC):
     """Base class for all built-in CLI commands (sync)."""
 
     exit_on_error = False
+
+    def _load_module(self, path: Path) -> ModuleType | None:
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        if spec is None or spec.loader is None:
+            return None
+
+        module = importlib.util.module_from_spec(spec)
+        previous = sys.modules.get(spec.name)
+        sys.modules[spec.name] = module
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            if previous is None:
+                sys.modules.pop(spec.name, None)
+            else:
+                sys.modules[spec.name] = previous
+        return module
 
     def _fail(self, message: str) -> None:
         print(f"❌ {message}")
