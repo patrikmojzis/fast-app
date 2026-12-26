@@ -30,3 +30,17 @@ async def test_update_many_keeps_the_callers_date_fields(
         },
     )
     assert dates == {"processed_at": {"$type": "timestamp"}}
+
+
+def test_bulk_update_payload_keeps_the_callers_set_values() -> None:
+    values = {"active": False}
+    changes = {"$set": values, "$inc": {"edits": 1}}
+    payload = Model._build_update_payload(set_values=values, extra_ops=changes)
+    payload["$set"]["active"] = True
+
+    assert values == {"active": False}
+    assert payload["$inc"] == {"edits": 1}
+    assert payload["$currentDate"] == {"updated_at": True}
+    assert Model._build_update_payload(set_values={}, extra_ops={"$set": {}}) == {
+        "$currentDate": {"updated_at": True}
+    }

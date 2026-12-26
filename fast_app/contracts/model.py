@@ -226,10 +226,7 @@ class Model:
         if extra_ops:
             payload.update({k: v for k, v in extra_ops.items() if k != "$set"})
         if set_values:
-            if "$set" in payload and isinstance(payload["$set"], dict):
-                payload["$set"].update(set_values)
-            else:
-                payload["$set"] = dict(set_values)
+            payload["$set"] = dict(set_values)
         if touch_timestamp:
             current_date = payload.get("$currentDate")
             payload["$currentDate"] = dict(current_date) if isinstance(current_date, dict) else {}
@@ -598,7 +595,9 @@ class Model:
         final_query = await cls.query_modifier(query, "update_many", cls.collection_name())
         if cls._transactional_fields is not None and kwargs.get("upsert"):
             raise ValueError("Upsert would bypass transactional fields")
-        update_data = cls._build_update_payload(set_values=data.get("$set"), extra_ops={k: v for k, v in data.items() if k != "$set"}, touch_timestamp=True)
+        update_data = cls._build_update_payload(
+            set_values=data.get("$set"), extra_ops=data
+        )
         await coll.update_many(final_query, update_data, **kwargs)
         await bump_collection_version_async(cls.collection_name())
         ModelBatchCache.clear(cls)
