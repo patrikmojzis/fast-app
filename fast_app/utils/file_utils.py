@@ -153,15 +153,9 @@ def validate_file_type(filename: str, allowed_extensions: Union[list, tuple]) ->
         True if file type is allowed, False otherwise
     """
     file_ext = get_file_extension_from_filename(filename)
-    
-    # Normalize extensions (ensure they start with a dot)
-    normalized_extensions = []
-    for ext in allowed_extensions:
-        if not ext.startswith('.'):
-            ext = '.' + ext
-        normalized_extensions.append(ext.lower())
-    
-    return file_ext in normalized_extensions
+    return bool(file_ext) and any(
+        file_ext == ext.lower().removeprefix(".") for ext in allowed_extensions
+    )
 
 
 def sanitize_filename(filename: str, max_length: int = 255) -> str:
