@@ -1140,9 +1140,6 @@ def _extract_pipeline_shape(value: Any) -> tuple[list[str], list[str], list[tupl
                     sort_fields.append((field, direction))
             continue
 
-        if stage_name in {"$limit", "$skip"}:
-            continue
-
         break
 
     return equality_fields, range_fields, sort_fields, stage_names
