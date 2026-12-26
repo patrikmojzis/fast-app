@@ -38,7 +38,7 @@ _DIACRITIC_MAP = {
 
 
 def _create_flexible_regex(word: str) -> str:
-    return ''.join(_DIACRITIC_MAP.get(c.lower(), re.escape(c)) for c in word)
+    return ''.join(_DIACRITIC_MAP.get(c.lower()) or re.escape(c) for c in word)
 
 
 def _iter_search_tokens(query: str):
