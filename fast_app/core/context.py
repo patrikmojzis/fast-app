@@ -3,7 +3,21 @@ from __future__ import annotations
 import pickle
 import warnings
 from contextvars import ContextVar
-from typing import Any, Callable, Dict, Generic, Iterable, Mapping, MutableMapping, Optional, Tuple, Type, TypeVar, overload, cast
+from typing import (
+    Any,
+    Dict,
+    Generic,
+    Iterable,
+    Mapping,
+    MutableMapping,
+    Optional,
+    Protocol,
+    Tuple,
+    Type,
+    TypeVar,
+    cast,
+    overload,
+)
 
 
 T = TypeVar("T")
@@ -184,6 +198,12 @@ context = _ContextStore()
 U = TypeVar("U")
 
 
+class _KeyFactory(Protocol[U]):
+    def __call__(
+        self, name: str, default: Optional[U] = None, *, require_picklable: bool = False
+    ) -> ContextKey[U]: ...
+
+
 class _DefineKey:
     """Callable + subscribable factory for `ContextKey`.
 
@@ -198,7 +218,7 @@ class _DefineKey:
         key: ContextKey[Any] = ContextKey(name, default, require_picklable=require_picklable)
         return cast(ContextKey[U], context.define(key))
 
-    def __getitem__(self, _typ: Type[U]) -> Callable[[str, Optional[U]], ContextKey[U]]:
+    def __getitem__(self, _typ: Type[U]) -> _KeyFactory[U]:
         def factory(name: str, default: Optional[U] = None, *, require_picklable: bool = False) -> ContextKey[U]:
             key: ContextKey[Any] = ContextKey(name, default, require_picklable=require_picklable)
             return cast(ContextKey[U], context.define(key))
