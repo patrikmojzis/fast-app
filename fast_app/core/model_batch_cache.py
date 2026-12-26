@@ -9,7 +9,6 @@ from typing import (
     Any,
     Dict,
     Generic,
-    List,
     Optional,
     Set,
     Tuple,
@@ -57,7 +56,7 @@ class _KeyedBatchLoader(Generic[TModel]):
         self._model_cls = model_cls
         self._key_field = key_field
         self._cache: Dict[Any, Optional[TModel]] = {}
-        self._pending: Dict[Any, List[asyncio.Future[Optional[TModel]]]] = {}
+        self._pending: Dict[Any, asyncio.Future[Optional[TModel]]] = {}
         self._scheduled: bool = False
         self._in_flight: Dict[Any, asyncio.Future[Optional[TModel]]] = {}
         self._dirty: Set[Any] = set()
@@ -84,7 +83,7 @@ class _KeyedBatchLoader(Generic[TModel]):
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Optional[TModel]] = loop.create_future()
         self._in_flight[normalized] = future
-        self._pending.setdefault(normalized, []).append(future)
+        self._pending[normalized] = future
 
         if not self._scheduled:
             self._scheduled = True
@@ -101,7 +100,7 @@ class _KeyedBatchLoader(Generic[TModel]):
             loop.create_task(self._execute_batch(batch))
 
     async def _execute_batch(
-        self, batch: Dict[Any, List[asyncio.Future[Optional[TModel]]]]
+        self, batch: Dict[Any, asyncio.Future[Optional[TModel]]]
     ) -> None:
         keys = list(batch.keys())
 
@@ -114,48 +113,37 @@ class _KeyedBatchLoader(Generic[TModel]):
                 if key_value is not None and key_value not in result_map:
                     result_map[key_value] = model
 
-            for key in keys:
-                fetched = result_map.get(key)
-
+            for key, future in batch.items():
+                self._in_flight.pop(key, None)
+                value = result_map.get(key)
                 if key in self._dirty:
-                    # prime() or clear was called during the fetch.
-                    # Use primed value from _cache if available,
-                    # otherwise give the waiter the fetch result
-                    # (valid at query time) without caching it.
+                    # A primed value wins. After a clear, return the uncached result.
                     self._dirty.discard(key)
-                    self._in_flight.pop(key, None)
-                    value = self._cache.get(key, fetched)
-                    for fut in batch[key]:
-                        if not fut.done():
-                            fut.set_result(value)
+                    value = self._cache.get(key, value)
                 else:
-                    self._cache[key] = fetched
-                    self._in_flight.pop(key, None)
-                    for fut in batch[key]:
-                        if not fut.done():
-                            fut.set_result(fetched)
+                    self._cache[key] = value
+                if not future.done():
+                    future.set_result(value)
 
         except asyncio.CancelledError:
             # The fetch itself was cancelled. No result will reach its waiters.
-            for key, futures in batch.items():
+            for key, future in batch.items():
                 self._in_flight.pop(key, None)
                 self._dirty.discard(key)
-                for fut in futures:
-                    fut.cancel()
+                future.cancel()
             raise
 
         except Exception as exc:
-            for key in batch:
+            for key, future in batch.items():
                 self._in_flight.pop(key, None)
                 self._dirty.discard(key)
-                for fut in batch[key]:
-                    if fut.done():
-                        continue
-                    # A primed miss is authoritative too. Clearing removes the key.
-                    if key in self._cache:
-                        fut.set_result(self._cache[key])
-                    else:
-                        fut.set_exception(exc)
+                if future.done():
+                    continue
+                # A primed miss is authoritative too. Clearing removes the key.
+                if key in self._cache:
+                    future.set_result(self._cache[key])
+                else:
+                    future.set_exception(exc)
 
     def prime(self, key: Any, value: Optional[TModel]) -> None:
         normalized = self._normalize_key(key)
