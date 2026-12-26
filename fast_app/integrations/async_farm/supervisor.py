@@ -159,9 +159,12 @@ class AsyncFarmSupervisor:
 
             if worker := self.workers.get(worker_id):
                 worker["last_heartbeat_timestamp"] = payload.get("timestamp") or time.time()
-                worker["active_tasks"] = payload.get("active_tasks")
-                worker["task_success_count"] = payload.get("task_success_count", 0)
-                worker["task_failure_count"] = payload.get("task_failure_count", 0)
+                if payload.get("active_tasks") is not None:
+                    worker["active_tasks"] = payload["active_tasks"]
+                if payload.get("task_success_count") is not None:
+                    worker["task_success_count"] = payload["task_success_count"]
+                if payload.get("task_failure_count") is not None:
+                    worker["task_failure_count"] = payload["task_failure_count"]
             
             else:
                 pid_val = int(payload.get("pid", 0))
@@ -176,11 +179,11 @@ class AsyncFarmSupervisor:
 
                         self.workers[worker_id] = {
                             "process": p,
-                            "active_tasks": payload.get("active_tasks", 0),
+                            "active_tasks": payload.get("active_tasks") or 0,
                             "last_heartbeat_timestamp": payload.get("timestamp") or time.time(),
                             "start_timestamp": payload.get("start_timestamp"),
-                            "task_success_count": payload.get("task_success_count", 0),
-                            "task_failure_count": payload.get("task_failure_count", 0)
+                            "task_success_count": payload.get("task_success_count") or 0,
+                            "task_failure_count": payload.get("task_failure_count") or 0
                         } 
                         break
     
