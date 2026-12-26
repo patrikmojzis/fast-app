@@ -542,12 +542,16 @@ async def capture_profile_report(
 
     profiler_level = 2 if capture_all else 1
     effective_slowms = 0 if capture_all else slowms
-    enable_command: dict[str, Any] = {
-        "profile": profiler_level,
-        "slowms": effective_slowms,
-    }
-    if sample_rate < 1.0:
-        enable_command["sampleRate"] = sample_rate
+    enable_command: dict[str, Any] = {"profile": profiler_level}
+    if capture_all:
+        # Level 2 captures every operation without changing server-wide thresholds.
+        sample_rate = 1.0
+    else:
+        enable_command["slowms"] = effective_slowms
+        if sample_rate < 1.0:
+            enable_command["sampleRate"] = sample_rate
+        else:
+            sample_rate = float(original.get("sampleRate", 1.0))
 
     start_at = datetime.now(UTC)
     end_at = start_at
@@ -571,9 +575,9 @@ async def capture_profile_report(
     finally:
         if enabled:
             restore_command: dict[str, Any] = {"profile": _int(original.get("was"))}
-            if "slowms" in original:
+            if "slowms" in enable_command and "slowms" in original:
                 restore_command["slowms"] = _int(original.get("slowms"))
-            if "sampleRate" in original:
+            if "sampleRate" in enable_command and "sampleRate" in original:
                 restore_command["sampleRate"] = float(original.get("sampleRate"))
             try:
                 await db.command(restore_command)
