@@ -72,6 +72,8 @@ Timeout handling:
 
 ### Supervisor watchdog
 
+`HEARTBEAT_INTERVAL_S` is an integer in seconds with a minimum of 1. Setting it to 0 keeps heartbeats enabled at one per second.
+
 Workers track the last heartbeat from the supervisor. If it stalls longer than `7 × HEARTBEAT_INTERVAL_S`, the worker self-terminates to avoid orphaned consumers.
 
 ## Publishing Jobs

@@ -56,7 +56,7 @@ class AsyncFarmSupervisor:
         self.scale_down_batch_size = int(os.getenv("SCALE_DOWN_BATCH_SIZE", "1"))
         self.prefetch_per_worker = int(os.getenv("PREFETCH_PER_WORKER", "10"))
         self.shutdown_grace_s = int(os.getenv("WORKER_SHUTDOWN_GRACE_S", "15"))
-        self.heartbeat_interval_s = int(os.getenv("HEARTBEAT_INTERVAL_S", "1"))
+        self.heartbeat_interval_s = max(1, int(os.getenv("HEARTBEAT_INTERVAL_S", "1")))
 
         # State
         self.supervisor_id = f"supervisor_{os.getpid()}_{int(time.time())}"
