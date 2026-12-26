@@ -78,6 +78,27 @@ class SubscriptionSchema(Schema):
 
 All of these types are plain Pydantic annotations, so they work with validators, JSON schema generation, and the automatic serialisation behaviour provided by FastApp resources.
 
+### MongoDB document IDs
+
+Pydantic treats an attribute named `_id` as private. Give the field a public Python name and use an alias for MongoDB.
+
+```python
+from pydantic import ConfigDict, Field
+
+from fast_app import Schema
+from fast_app.core.pydantic_types import ObjectIdField
+
+
+class Item(Schema):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    id: ObjectIdField | None = Field(default=None, alias="_id")
+
+
+item = Item.model_validate({"_id": "0123456789abcdef01234567"})
+item.id  # ObjectId
+item.model_dump(mode="json", by_alias=True)  # {"_id": "0123456789abcdef01234567"}
+```
+
 ## Async rule validation
 
 After Pydantic validates structure and types, you can run additional async checks (e.g., hit the database, inspect related models). Define rules inside an inner `Meta` class using `Schema.Rule`.

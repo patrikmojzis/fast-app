@@ -4,7 +4,7 @@ Reusable Pydantic v2 field types for common values (ObjectId, date, datetime).
 Usage:
 
     from typing import Optional
-    from pydantic import ConfigDict
+    from pydantic import ConfigDict, Field
     from fast_validation import Schema
     from fast_app.core.pydantic_types import ObjectIdField, DateField, DateTimeField, MongoDateField
 
@@ -12,7 +12,7 @@ Usage:
         # Required when using bson.ObjectId as a field type
         model_config = ConfigDict(arbitrary_types_allowed=True)
 
-        _id: Optional[ObjectIdField] = None
+        id: Optional[ObjectIdField] = Field(default=None, alias="_id")
         birthday: DateField
         mongo_birthday: MongoDateField
         created_at: DateTimeField
