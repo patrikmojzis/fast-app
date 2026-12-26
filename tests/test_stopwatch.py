@@ -40,3 +40,18 @@ async def test_stopwatch_logs_after_async_failure(
             await fail()
 
     assert [record.name for record in caplog.records] == [logger.name]
+
+
+@pytest.mark.asyncio
+async def test_stopwatch_times_async_callable_instances(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class Task:
+        async def __call__(self, value: str) -> str:
+            await asyncio.sleep(0)
+            assert "Time taken" not in capsys.readouterr().out
+            return value
+
+    timed = stopwatch(Task())
+    assert await timed("done") == "done"
+    assert capsys.readouterr().out.count("Time taken") == 1
