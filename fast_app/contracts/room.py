@@ -54,6 +54,8 @@ class Room(ABC):
         Use this method to enter the room
         e.g. ChatRoom(chat_id).enter(sio, sid)
         """
+        if self.namespace != "/":
+            return await sio.enter_room(sid, self.get_room_name(), namespace=self.namespace)
         return await sio.enter_room(sid, self.get_room_name())
 
     async def leave(self, sio: AsyncServer, sid: str):
@@ -61,6 +63,8 @@ class Room(ABC):
         Use this method to leave the room
         e.g. ChatRoom(chat_id).leave(sio, sid)
         """
+        if self.namespace != "/":
+            return await sio.leave_room(sid, self.get_room_name(), namespace=self.namespace)
         return await sio.leave_room(sid, self.get_room_name())
 
     @classmethod
