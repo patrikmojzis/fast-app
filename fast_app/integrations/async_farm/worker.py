@@ -14,7 +14,7 @@ from aio_pika import ExchangeType, Message
 
 import fast_app.boot  # noqa: F401
 from fast_app.integrations.async_farm.task import Task
-from fast_app.utils.async_farm_utils import close_after_setup_failure, decode_message
+from fast_app.utils.async_farm_utils import close_after_setup_failure, close_farm_resources, decode_message
 
 # Environment configuration with sensible defaults
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
@@ -91,14 +91,7 @@ class AsyncFarmWorker:
         finally:
             self.request_shutdown()
 
-            if self.control_channel:
-                await self.control_channel.close()
-
-            if self.jobs_channel:
-                await self.jobs_channel.close()
-
-            if self.connection:
-                await self.connection.close()
+            await close_farm_resources(self.control_channel, self.jobs_channel, self.connection)
 
     async def setup_job_listener(self) -> None:
         self.jobs_channel = await self.connection.channel()

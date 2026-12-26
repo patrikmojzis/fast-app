@@ -26,13 +26,25 @@ class AckGuard:
 async def close_after_setup_failure(
     *resources: AbstractChannel | AbstractConnection | None,
 ) -> None:
-    """Release partially initialized resources without masking the setup failure."""
+    """Release remaining resources without masking an earlier failure."""
     for resource in resources:
         if resource is not None:
             try:
                 await resource.close()
             except Exception:
-                logging.exception("Failed to close an Async Farm resource after setup")
+                logging.exception("Failed to close an Async Farm resource during cleanup")
+
+
+async def close_farm_resources(
+    *resources: AbstractChannel | AbstractConnection | None,
+) -> None:
+    for index, resource in enumerate(resources):
+        if resource is not None:
+            try:
+                await resource.close()
+            except (Exception, asyncio.CancelledError):
+                await close_after_setup_failure(*resources[index + 1:])
+                raise
 
 
 async def await_processes_death(processes: list[Process], grace_s: int = 2) -> None:
