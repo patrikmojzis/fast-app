@@ -23,7 +23,8 @@ async def test_bad_heartbeat_times_use_existing_fallbacks(value: object) -> None
     await worker.on_control_message(message)
     await farm.on_control_message(message)
     state = farm.workers["job"]
-    assert before <= worker.last_supervisors_heartbeat_timestamp <= time.time()
+    received = worker.last_supervisors_heartbeat_timestamp
+    assert received is not None and before <= received <= time.time()
     last = state["last_heartbeat_timestamp"]
     assert last is not None and before <= last <= time.time()
     assert not state["start_timestamp"]
@@ -36,4 +37,5 @@ async def test_worker_keeps_finite_sender_time(value: object) -> None:
     await worker.on_control_message(Mock(body=json.dumps({
         "type": "heartbeat", "supervisor_id": "farm", "timestamp": value,
     }).encode()))
-    assert worker.last_supervisors_heartbeat_timestamp + 7 == 130.25
+    received = worker.last_supervisors_heartbeat_timestamp
+    assert received is not None and received + 7 == 130.25
