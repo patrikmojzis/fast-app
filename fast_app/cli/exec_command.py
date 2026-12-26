@@ -144,11 +144,16 @@ def _load_fallback_modules(app_cli_path: Path, module_prefix: str, imported_modu
             continue
 
         module = importlib.util.module_from_spec(spec)
+        previous = sys.modules.get(spec.name, module)
         sys.modules[spec.name] = module
         try:
             spec.loader.exec_module(module)  # type: ignore[union-attr]
             _collect_module_commands(module, results)
         except Exception as exc:
+            if previous is module:
+                sys.modules.pop(spec.name, None)
+            else:
+                sys.modules[spec.name] = previous
             print(f"⚠️  Skipping {module_path.name}: {exc}")
 
 
