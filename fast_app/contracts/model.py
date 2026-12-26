@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo import ReturnDocument
+from pymongo.errors import BulkWriteError
 from pymongo.results import UpdateResult
 
 from fast_app.contracts.policy import Policy  # noqa: F401 - used for resolving forward refs in get_type_hints
@@ -692,7 +693,18 @@ class Model:
         if cls._transactional_fields is None:
             for d in data:
                 d.update(base_meta)
-            await (await cls.collection_cls()).insert_many(data)
+            try:
+                await (await cls.collection_cls()).insert_many(data)
+            except BulkWriteError as exc:
+                # Earlier documents in an ordered batch may already be visible.
+                if (exc.details or {}).get("nInserted"):
+                    try:
+                        await bump_collection_version_async(cls.collection_name())
+                    except Exception as cache_error:
+                        raise exc from cache_error
+                    finally:
+                        ModelBatchCache.clear(cls)
+                raise
         else:
             documents = [{**row, **base_meta} for row in data]
             saved = await cls._insert_transactionally(await cls.collection_cls(), documents, many=True)
