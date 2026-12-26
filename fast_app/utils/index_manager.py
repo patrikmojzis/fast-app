@@ -211,7 +211,9 @@ def _collect_declared_indexes_by_collection(
         collection_name = model.collection_name()
         by_collection.setdefault(collection_name, [])
 
-        declared = getattr(model, "indexes", []) or []
+        declared = getattr(model, "indexes", None)
+        if declared is None:
+            declared = []
         if not isinstance(declared, list):
             raise TypeError(
                 f"Model '{model.__name__}' must declare 'indexes' as list[Index], got {type(declared).__name__}"
